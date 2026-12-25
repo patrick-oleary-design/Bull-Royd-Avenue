@@ -92,7 +92,7 @@ boards('ribbed.webp', '#e4e6e6', 8, groove=9, grain=.0)
 
 def weathered(src, name, to, calm):
     """The same stone as indoors, after sixty years of Bradford: greyer, darker, less contrast."""
-    im = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/textures', src)).astype(np.float32)
+    im = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spare', src)).astype(np.float32)
     g = im.mean(2, keepdims=True); im = g + (im - g) * .45; m = im.reshape(-1, 3).mean(0); im = bgr(to) * (1 + (im / m - 1) * calm)
     save(name, np.clip(im, 0, 255).astype(np.uint8), 80)
 weathered('gritstone.webp', 'walling.webp', '#8a7d69', .8); weathered('slab.webp', 'dressing.webp', '#9f947b', .9)

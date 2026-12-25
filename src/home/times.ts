@@ -24,7 +24,7 @@ export const TIMES: Time[] = [
   {
     id: 'day', name: 'Day', day: 80, hours: 10.25, lamps: false,
     bake: { sun: [13, 11.6, 9.6], low: [1.25, 1.3, 1.35], high: [0.72, 0.9, 1.2], glow: [0, 0, 0] },
-    expose: { inside: 1.34, floor: 0.02, settle: 0.4, outside: 0.1, lift: 0.5, curve: 1 },
+    expose: { inside: 1.46, floor: 0.02, settle: 0.4, outside: 0.1, lift: 0.5, curve: 1 },
     sky: { zenith: '#3f7ad6', horizon: '#dbe6ef', cloud: '#ffffff', shade: '#b8c7e0', clouds: 0.55, sun: '#fff3e0', glow: 0.8, stars: 0 },
     glass: { seeIn: 0.74, bright: 1, frostIn: [0.78, 0.83, 0.86], frostOut: [0.26, 0.3, 0.31], door: 0.09 },
   },

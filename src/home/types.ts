@@ -48,6 +48,8 @@ export interface Room extends Partial<Known> {
   /** Where the roof cuts the ceiling: it starts `at` this height at the wall and climbs until it's flat. */
   slopes?: { side: 'left' | 'back' | 'front'; line: number }[]
   skirting?: boolean
+  /** A plaster moulding where the walls meet the ceiling: how far it comes down. */
+  coving?: number
   /** The floor's finish (Home.finishes). */
   carpet?: string
   pictureRail?: number
@@ -115,6 +117,8 @@ export interface Hollow { s: [number, number]; y: [number, number]; deep: number
 export interface Thing extends Known {
   id: string
   kind: 'tv-1990s' | 'gas-fire' | 'speaker' | 'tapes' | 'cabinet-front' | 'framed' | 'mirror' | 'spider-plant' | 'pot-plant' | 'dish' | 'radiator' | 'pendant'
+    | 'settee' | 'spindle-chair' | 'curtain' | 'curtain-pole' | 'chandelier' | 'corner-shelf' | 'lamp' | 'umbrella-plant' | 'hanging-plant' | 'vase-of-lilies' | 'clock' | 'hi-fi' | 'cd-tower' | 'videos'
+    | 'bookshelf' | 'table' | 'candlestick' | 'garden-table' | 'garden-chair'
   layer: Block['layer']
   at: P2
   y: number
@@ -123,6 +127,10 @@ export interface Thing extends Known {
   size?: [number, number]
   colour?: string
   finish?: string
+  /** How many seats, shelves or arms. */
+  count?: number
+  /** You can't walk through it: half its width, how far it reaches back and forward, and how high. */
+  solid?: [half: number, back: number, front: number, high: number]
 }
 
 /** A plain solid: a footprint and two heights. */

@@ -1,6 +1,6 @@
 /**
  * Works out the light in the house at each time of day, one picture for each.
- *   npm run bake                 all three (about half an hour on two cores)
+ *   npm run bake                 all three (about 45 minutes on two cores)
  *   npm run bake -- 400 night    just one of them
  *   npm run bake -- 32           quick, grainy ones
  * Then again with each outside door open, saving only what that adds.

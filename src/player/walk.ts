@@ -48,6 +48,10 @@ const floors: { p: P2[]; y: number }[] = []
   }
   const ring = (p: P2[], y0: number, y1: number) => p.forEach((a, i) => lines.push({ a, b: p[(i + 1) % p.length], y0, y1 }))
   for (const b of house.blocks) if (b.kind === 'outside' && !b.soft) ring(b.outline, b.y0, b.y1)
+  for (const t of house.things) if (t.solid) {
+    const [half, back, front, high] = t.solid, a = (t.yaw * Math.PI) / 180, at = (x: number, z: number): P2 => [t.at[0] + x * Math.cos(a) + z * Math.sin(a), t.at[1] - x * Math.sin(a) + z * Math.cos(a)]
+    ring([at(-half, -back), at(half, -back), at(half, front), at(-half, front)], t.y, t.y + high)
+  }
   // The banisters, a shut front gate's worth of thickness each
   const s = house.stairs, turn = s.start - s.straight * s.going, first = house.levels[1].floor, edge = s.x[1] + s.top * s.going
   const well = house.rooms.find((r) => r.id === 'landing')!.void!

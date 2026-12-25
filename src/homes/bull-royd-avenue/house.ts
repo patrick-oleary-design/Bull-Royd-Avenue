@@ -1,4 +1,4 @@
-import type { Block, Home, Leaf, Opening, P2, Room, Sure } from '../../home/types'
+import type { Block, Home, Leaf, Opening, P2, Room, Sure, Thing } from '../../home/types'
 import { arched, glazed, halfGlazed, oneOver } from '../../home/joinery'
 import measured from '../../../tools/measure/cameras.json'
 
@@ -34,7 +34,7 @@ const STAIR = { x: 0.79, start: 5.11, going: 0.19, turn: 3.4, back: 2.53, edge: 
 const WELL_FRONT = 4.67
 
 // --- colours, as Patrick remembers them ---------------------------------------
-const CREAM = '#f3e7cb', ORANGE = '#e0914c', NAVY_STRIPE = 'lilies', NAVY_FLORAL = 'bouquets'
+const CREAM = '#f3e7cb', ORANGE = '#e0914c', PLAIN = 'teal', PATTERNED = 'lace'
 const BED2 = { blue: '#2446ad', lime: '#93d32f' }
 
 const rooms: Room[] = [
@@ -68,20 +68,22 @@ const rooms: Room[] = [
   },
   { id: 'kitchen', name: 'Kitchen', level: 'ground', skirting: true, outline: [[0, 0], [HALL_R, 0], [HALL_R, 2.75], [0.9, 2.75], [0.9, 2.41], [0, 2.41]] },
   {
-    id: 'dining', name: 'Dining room', level: 'ground', skirting: true, carpet: 'fleur', paint: { colour: CREAM },
+    id: 'dining', name: 'Dining room', level: 'ground', skirting: true, carpet: 'sprigs', coving: 0.1, paint: { colour: CREAM },
+    coats: ([[[PARTY, 0], [PARTY, 1.04]], [[PARTY, 1.04], [5.61, 1.04]], [[5.61, 1.04], [5.61, 2.71]], [[5.61, 2.71], [PARTY, 2.71]], [[PARTY, 2.71], [PARTY, 3.75]]] as [P2, P2][]).map(([from, to]) => ({ from, to, finish: PLAIN })),
     outline: [[ROOM_L, 0], [PARTY, 0], [PARTY, 1.04], [5.61, 1.04], [5.61, 2.71], [PARTY, 2.71], [PARTY, 3.75], [ROOM_L, 3.75]],
   },
   {
-    id: 'living', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur', paint: { colour: CREAM },
-    // Patrick: both alcoves navy with thin white stripes, the chimney breast more floral. The photo of the front alcove has trails of lilies between its stripes
+    id: 'living', name: 'Living room', level: 'ground', skirting: true, carpet: 'sprigs', coving: 0.1, paint: { colour: CREAM },
+    // The papers of the later nineties, from the photos: plain sponged blue-green in the alcoves, the patterned one on the chimney breast.
+    // Before them there was a navy pair (tools/textures/spare): lilies in stripes, and bunches of the same
     coats: [
-      { from: [PARTY, 3.87], to: [PARTY, 4.8], finish: NAVY_STRIPE }, { from: [PARTY, 4.8], to: [5.56, 4.8], finish: NAVY_STRIPE },
-      { from: [5.56, 4.8], to: [5.56, 6.08], finish: NAVY_FLORAL },
-      { from: [5.56, 6.08], to: [PARTY, 6.08], finish: NAVY_STRIPE }, { from: [PARTY, 6.08], to: [PARTY, FRONT], finish: NAVY_STRIPE },
+      { from: [PARTY, 3.87], to: [PARTY, 4.8], finish: PLAIN }, { from: [PARTY, 4.8], to: [5.56, 4.8], finish: PLAIN },
+      { from: [5.56, 4.8], to: [5.56, 6.08], finish: PATTERNED },
+      { from: [5.56, 6.08], to: [PARTY, 6.08], finish: PLAIN }, { from: [PARTY, 6.08], to: [PARTY, FRONT], finish: PLAIN },
     ],
     outline: [[ROOM_L, 3.87], [PARTY, 3.87], [PARTY, 4.8], [5.56, 4.8], [5.56, 6.08], [PARTY, 6.08], [PARTY, FRONT], [ROOM_L, FRONT]],
   },
-  { id: 'bay', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur', paint: { colour: CREAM }, ceiling: 2.04, sure: 'photo', outline: [[3.35, FRONT], [4.97, FRONT], [4.5, 7.44], [3.82, 7.44]] },
+  { id: 'bay', name: 'Living room', level: 'ground', skirting: true, carpet: 'sprigs', paint: { colour: CREAM }, ceiling: 2.04, sure: 'photo', outline: [[3.35, FRONT], [4.97, FRONT], [4.5, 7.44], [3.82, 7.44]] },
 
   // First floor
   {
@@ -134,7 +136,7 @@ const openings: Opening[] = [
   along('side-door', 'door', 'ground', [0, -OUT], [1.3, 2.1], [0, 2.0], { sure: 'photo', name: 'side door', leaf: { ...halfGlazed('rippled'), colour: UPVC, handle: { kind: 'lever', y: 0.5, colour: '#c9a95a' } }, hinge: 0, open: 88, shut: true, outside: true }),
   across('kitchen-window', 'window', 'ground', [0.63, 1.62], [0, -OUT], [1.02, 1.99], { sure: 'photo', uprights: [0.5], openers: [0], ledge: true, hood: 'dash' }),
   across('dining-window', 'window', 'ground', [3.36, 4.94], [0, -OUT], [0.7, 2.04], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true, hood: 'dash' }),
-  across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', carpet: 'fleur', lining: { finish: 'darkwood' }, note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
+  across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', carpet: 'sprigs', lining: { finish: 'pine' }, note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
   along('hatch', 'arch', 'ground', [ROOM_L, HALL_R], [0.13, 0.66], [0.91, 1.22], { sure: 'photo', note: 'Blocked up in the tour, but its frame is still there on the dining room side.' }),
   across('bay', 'arch', 'ground', [3.35, 4.97], [FRONT, FRONT], [0, 2.04], { sure: 'photo' }),
   { id: 'bay-left', kind: 'window', level: 'ground', near: [[3.4, 7.0736], [3.77, 7.3964]], far: [[3.29, 7.2797], [3.6694, 7.5385]], y: [0.66, 2.0], sure: 'photo' },
@@ -176,23 +178,27 @@ const blocks: Block[] = [
   block('toilet-pan', 'fitting', 'first', [[0.2, 1.86], [0.56, 1.86], [0.66, 1.94], [0.66, 2.12], [0.56, 2.2], [0.2, 2.2]], F0, F0 + 0.42, 'plan'),
   block('toilet-cistern', 'fitting', 'first', rect(0, 1.82, 0.2, 2.24), F0, F0 + 0.85, 'plan'),
   // The stone in the living room, before anybody painted it. Sizes from the photos; the corner unit's shape is the least certain
-  block('front-surround', 'fitting', 'ground', rect(5.4, 4.77, 5.56, 6.13), G0, 0.875, 'photo', { finish: 'gritstone', hollows: [{ from: [5.4, 4.77], to: [5.4, 6.13], in: [
-    { s: [0.13, 0.31], y: [0.36, 0.56], rise: 0.03, deep: 0.1 }, { s: [0.41, 0.99], y: [0.045, 0.69], rise: 0.055, deep: 0.1, finish: 'slab' }, { s: [1.09, 1.27], y: [0.36, 0.56], rise: 0.03, deep: 0.1 },
+  block('front-surround', 'fitting', 'ground', rect(5.4, 4.77, 5.56, 6.13), G0, 0.875, 'photo', { finish: 'buffstone', hollows: [{ from: [5.4, 4.77], to: [5.4, 6.13], in: [
+    { s: [0.13, 0.31], y: [0.36, 0.56], rise: 0.03, deep: 0.1 }, { s: [0.41, 0.99], y: [0.045, 0.69], rise: 0.055, deep: 0.1, finish: 'crazy' }, { s: [1.09, 1.27], y: [0.36, 0.56], rise: 0.03, deep: 0.1 },
   ] }] }),
-  block('front-shelf', 'fitting', 'ground', rect(5.355, 4.73, 5.56, 6.17), 0.875, 0.915, 'photo', { finish: 'slab' }),
-  block('front-hearth', 'fitting', 'ground', [[5.4, 4.88], [5.13, 4.92], [5.13, 6.06], [5.4, 6.12]], G0, 0.045, 'photo', { finish: 'slab' }),
-  block('low-unit', 'fitting', 'ground', rect(5.42, 3.87, PARTY, 4.77), G0, 0.36, 'photo', { finish: 'gritstone', hollows: [{ from: [5.42, 3.87], to: [5.42, 4.77], in: [{ s: [0.32, 0.67], y: [0.05, 0.345], deep: 0.36, finish: 'slab' }] }] }),
-  block('low-unit-top', 'fitting', 'ground', rect(5.39, 3.87, PARTY, 4.77), 0.36, 0.4, 'photo', { finish: 'slab' }),
-  block('corner-unit', 'fitting', 'ground', [[5.47, 6.13], [5.2, 6.6], [5.14, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], G0, 0.36, 'photo', { finish: 'gritstone', hollows: [{ from: [5.47, 6.13], to: [5.2, 6.6], in: [{ s: [0.07, 0.46], y: [0.1, 0.29], deep: 0.02, finish: 'slab' }] }] }),
-  block('corner-unit-top', 'fitting', 'ground', [[5.45, 6.13], [5.17, 6.59], [5.11, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], 0.36, 0.4, 'photo', { finish: 'slab' }),
-  block('back-surround', 'fitting', 'ground', rect(5.45, 1.02, 5.61, 2.74), G0, 0.87, 'photo', { finish: 'gritstone', hollows: [{ from: [5.45, 1.02], to: [5.45, 2.74], in: [
+  block('front-shelf', 'fitting', 'ground', rect(5.355, 4.73, 5.56, 6.17), 0.875, 0.915, 'photo', { finish: 'buffslab' }),
+  block('front-hearth', 'fitting', 'ground', [[5.4, 4.88], [5.13, 4.92], [5.13, 6.06], [5.4, 6.12]], G0, 0.045, 'photo', { finish: 'buffslab' }),
+  block('low-unit', 'fitting', 'ground', rect(5.42, 3.87, PARTY, 4.77), G0, 0.36, 'photo', { finish: 'buffstone', hollows: [{ from: [5.42, 3.87], to: [5.42, 4.77], in: [{ s: [0.32, 0.67], y: [0.05, 0.345], deep: 0.36, finish: 'buffslab' }] }] }),
+  block('low-unit-top', 'fitting', 'ground', rect(5.39, 3.87, PARTY, 4.77), 0.36, 0.4, 'photo', { finish: 'buffslab' }),
+  block('corner-unit', 'fitting', 'ground', [[5.47, 6.13], [5.2, 6.6], [5.14, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], G0, 0.36, 'photo', { finish: 'buffstone', hollows: [{ from: [5.47, 6.13], to: [5.2, 6.6], in: [{ s: [0.07, 0.46], y: [0.1, 0.29], deep: 0.02, finish: 'buffslab' }] }] }),
+  block('corner-unit-top', 'fitting', 'ground', [[5.45, 6.13], [5.17, 6.59], [5.11, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], 0.36, 0.4, 'photo', { finish: 'buffslab' }),
+  block('back-surround', 'fitting', 'ground', rect(5.45, 1.02, 5.61, 2.74), G0, 0.87, 'photo', { finish: 'buffstone', hollows: [{ from: [5.45, 1.02], to: [5.45, 2.74], in: [
     { s: [0.12, 0.3], y: [0.44, 0.66], rise: 0.03, deep: 0.1 }, { s: [0.41, 1.34], y: [0.045, 0.79], deep: 0.06, finish: 'crazy' }, { s: [1.42, 1.6], y: [0.44, 0.66], rise: 0.03, deep: 0.1 },
   ] }] }),
-  block('back-shelf', 'fitting', 'ground', rect(5.4, 0.98, 5.61, 2.79), 0.87, 0.91, 'photo', { finish: 'slab' }),
+  block('back-shelf', 'fitting', 'ground', rect(5.4, 0.98, 5.61, 2.79), 0.87, 0.91, 'photo', { finish: 'buffslab' }),
   block('back-hearth', 'fitting', 'ground', [[5.45, 1.2], [5.19, 1.25], [5.19, 2.5], [5.45, 2.55]], G0, 0.045, 'photo', { finish: 'crazy' }),
-  // The pine cupboard in the alcove, its back to the opening
-  block('cabinet', 'fitting', 'ground', rect(5.46, 3.29, 6.06, 3.735), G0, 0.7, 'photo', { colour: '#4f2a26' }),
-  block('cabinet-top', 'fitting', 'ground', rect(5.445, 3.265, 6.07, 3.74), 0.7, 0.72, 'photo', { colour: '#5a3029' }),
+  // A pine cupboard in the alcove, under the bookshelves
+  block('cabinet', 'fitting', 'ground', rect(5.67, 3.03, PARTY, 3.73), G0, 0.78, 'photo', { finish: 'pine' }),
+  block('cabinet-top', 'fitting', 'ground', rect(5.64, 3.01, PARTY, 3.75), 0.78, 0.8, 'photo', { colour: '#4a2a1c' }),
+  // Pine over the back window, and pine sills
+  block('dining-lintel', 'structure', 'ground', rect(3.28, 0.001, 5.02, 0.035), 2.03, 2.125, 'photo', { finish: 'pine' }),
+  block('dining-sill', 'structure', 'ground', rect(3.24, 0.001, 5.06, 0.1), 0.66, 0.702, 'photo', { finish: 'pine' }),
+  block('bay-sill', 'structure', 'ground', [[3.36, 7.035], [3.823, 7.436], [4.497, 7.436], [4.96, 7.035], [4.83, 7.035], [4.455, 7.345], [3.865, 7.345], [3.49, 7.035]], 0.628, 0.662, 'photo', { finish: 'pine' }),
   // Outside
   block('front-step-top', 'outside', 'out', rect(1.12, 7.64, 2.41, 8.35), LAND, -0.07, 'photo', { finish: 'flag', step: true }),
   block('front-step', 'outside', 'out', rect(0.8, 7.64, 1.12, 8.35), LAND, -0.2, 'photo', { finish: 'flag', step: true }),
@@ -333,9 +339,10 @@ const ceilings: [id: string, x: number, z: number, up: boolean, power: number][]
   ['landing', 1.75, 3.1, true, 0.8], ['bathroom', 1.0, 0.95, true, 0.7], ['toilet', 0.66, 2.02, true, 0.4], ['bedroom-1', 3.85, 1.87, true, 1], ['bedroom-2', 3.95, 5.4, true, 1], ['bedroom-3', 1.1, 6.05, true, 0.8],
 ]
 const WARM = [1.18, 0.74, 0.37], STREET: P2 = [-6.7, 15.75]
-const pendants: Home['things'] = ceilings.map(([id, x, z, up], i) => ({ id: `light-${id}`, kind: 'pendant', layer: up ? 'first' : 'ground', at: [x, z], y: up ? F1 : G1, yaw: 0, sure: 'guess', note: i ? undefined : 'A plain shade in the middle of every room. What were they really?' }))
+const pendants: Home['things'] = ceilings.map(([id, x, z, up], i) => ({ id: `light-${id}`, kind: id === 'living' || id === 'dining' ? 'chandelier' : 'pendant', layer: up ? 'first' : 'ground', at: [x, z], y: up ? F1 : G1, yaw: 0, sure: id === 'living' || id === 'dining' ? 'photo' : 'guess', note: i ? undefined : 'Plain shades, except in the living and dining rooms. What were they really?' }))
 const lamps: Home['lamps'] = [
   ...ceilings.map(([id, x, z, up, power]): Home['lamps'][number] => ({ id, at: [x, (up ? F1 : G1) - 0.36, z], size: 0.12, light: [WARM[0] * power, WARM[1] * power, WARM[2] * power] })),
+  { id: 'sofa-lamp', at: [2.43, 1.5, 6.89], size: 0.05, light: [0.34, 0.2, 0.09] }, { id: 'mantel-lamp', at: [5.46, 1.2, 5.99], size: 0.05, light: [0.26, 0.15, 0.065] },
   { id: 'fire', at: [5.24, 0.3, 1.895], size: 0.1, light: [0.42, 0.13, 0.03], facing: [-1, 0, 0], always: true },
   // An orange street lamp, as they all were
   { id: 'street', at: [STREET[0] + 0.55, 4.62, STREET[1] - 0.55], size: 0.15, light: [11, 5.2, 1.0] },
@@ -360,24 +367,54 @@ export const house: Home = {
   lamps,
   things: [
     ...pendants,
-    { id: 'television', kind: 'tv-1990s', layer: 'ground', at: [5.63, 6.58], y: 0.4, yaw: -124, sure: 'guess', note: 'A 21-inch black set. What was yours like?' },
+    { id: 'television', kind: 'tv-1990s', layer: 'ground', at: [5.58, 6.57], y: 0.4, yaw: -124, size: [1.27, 0], sure: 'photo' },
     { id: 'fire', kind: 'gas-fire', layer: 'ground', at: [5.51, 1.895], y: 0.045, yaw: -90, sure: 'photo' },
-    { id: 'speaker', kind: 'speaker', layer: 'ground', at: [5.68, 4.12], y: 0.4, yaw: -118, sure: 'photo' },
-    { id: 'tapes', kind: 'tapes', layer: 'ground', at: [5.53, 4.2], y: 0.4, yaw: -112, sure: 'photo' },
-    { id: 'cabinet-front', kind: 'cabinet-front', layer: 'ground', at: [5.76, 3.29], y: 0, yaw: 180, size: [0.6, 0.7], sure: 'photo' },
-    // The same paper as the living room's chimney breast, in a frame fixed to the wall
-    { id: 'panel', kind: 'framed', layer: 'ground', at: [5.61, 1.875], y: 1.06, yaw: -90, size: [1.42, 1.02], colour: '#efe3c8', finish: NAVY_FLORAL, sure: 'photo' },
-    { id: 'mirror', kind: 'mirror', layer: 'ground', at: [5.56, 5.44], y: 1.08, yaw: -90, size: [1.1, 0.86], finish: 'chestnut', sure: 'guess', note: 'Chestnut, like a picture frame. The size and height are guesses.' },
-    { id: 'picture', kind: 'framed', layer: 'ground', at: [6.08, 3.2], y: 1.43, yaw: -90, size: [0.52, 0.42], colour: '#5a3324', sure: 'photo', note: 'Only its bottom edge is in the photo.' },
-    { id: 'spider-plant', kind: 'spider-plant', layer: 'ground', at: [5.51, 2.6], y: 0.91, yaw: 0, sure: 'photo' },
-    { id: 'pot-plant', kind: 'pot-plant', layer: 'ground', at: [5.5, 1.98], y: 0.91, yaw: 0, sure: 'photo' },
-    { id: 'dish', kind: 'dish', layer: 'ground', at: [5.5, 2.24], y: 0.91, yaw: 0, sure: 'photo' },
+    // --- living room
+    { id: 'sofa', kind: 'settee', layer: 'ground', at: [2.77, 5.4], y: 0, yaw: 90, count: 3, sure: 'photo', solid: [1.06, 0.41, 0.43, 0.62] },
+    { id: 'armchair', kind: 'settee', layer: 'ground', at: [4.52, 6.5], y: 0, yaw: 187, count: 1, colour: '#8fa6a3', sure: 'photo', solid: [0.49, 0.41, 0.43, 0.62] },
+    { id: 'chair-by-window', kind: 'spindle-chair', layer: 'ground', at: [3.44, 6.52], y: 0, yaw: 176, sure: 'photo', solid: [0.21, 0.2, 0.2, 0.45] },
+    { id: 'chair-by-arch', kind: 'spindle-chair', layer: 'ground', at: [2.58, 4.11], y: 0, yaw: 84, sure: 'photo', solid: [0.21, 0.2, 0.2, 0.45] },
+    { id: 'mirror', kind: 'mirror', layer: 'ground', at: [5.56, 5.44], y: 0.99, yaw: -90, size: [1.12, 0.9], finish: 'chestnut', sure: 'photo' },
+    { id: 'speaker', kind: 'speaker', layer: 'ground', at: [5.74, 4.02], y: 0.4, yaw: -92, count: 0, sure: 'photo' },
+    { id: 'hi-fi', kind: 'hi-fi', layer: 'ground', at: [5.72, 4.365], y: 0.4, yaw: -90, sure: 'photo' },
+    { id: 'cd-tower', kind: 'cd-tower', layer: 'ground', at: [5.63, 4.67], y: 0.4, yaw: -90, sure: 'photo' },
+    { id: 'videos', kind: 'videos', layer: 'ground', at: [5.5, 4.365], y: 0.052, yaw: -90, sure: 'photo' },
+    { id: 'mantel-lamp', kind: 'lamp', layer: 'ground', at: [5.46, 5.99], y: 0.915, yaw: 0, size: [0.95, 0], sure: 'photo' },
+    { id: 'fireplace-plant', kind: 'spider-plant', layer: 'ground', at: [5.3, 5.5], y: 0.045, yaw: 0, sure: 'photo' },
+    { id: 'clock', kind: 'clock', layer: 'ground', at: [5.64, FRONT], y: 1.86, yaw: 180, sure: 'photo' },
+    { id: 'shelf-by-tv', kind: 'corner-shelf', layer: 'ground', at: [PARTY, FRONT], y: 1.24, yaw: 180, size: [0.34, 0], sure: 'photo' },
+    { id: 'shelf-plant', kind: 'pot-plant', layer: 'ground', at: [5.95, 6.9], y: 1.262, yaw: 0, sure: 'photo' },
+    { id: 'shelf-by-sofa', kind: 'corner-shelf', layer: 'ground', at: [ROOM_L, FRONT], y: 1.16, yaw: 90, size: [0.38, 0], sure: 'photo' },
+    { id: 'sofa-lamp', kind: 'lamp', layer: 'ground', at: [2.43, 6.89], y: 1.182, yaw: 0, size: [1.05, 0], colour: '#e3d2b0', sure: 'photo' },
+    { id: 'shelf-by-arch', kind: 'corner-shelf', layer: 'ground', at: [PARTY, 3.87], y: 1.12, yaw: -90, size: [0.3, 0], sure: 'photo' },
+    { id: 'umbrella-plant', kind: 'umbrella-plant', layer: 'ground', at: [2.72, 6.76], y: 0, yaw: 0, size: [0, 1.3], sure: 'photo' },
+    { id: 'bay-pole', kind: 'curtain-pole', layer: 'ground', at: [4.16, FRONT], y: 2.2, yaw: 180, size: [2.3, 0.44], sure: 'photo' },
+    { id: 'bay-curtain-left', kind: 'curtain', layer: 'ground', at: [3.24, 6.96], y: 2.175, yaw: 180, size: [0.4, 1.82], sure: 'photo' },
+    { id: 'bay-curtain-right', kind: 'curtain', layer: 'ground', at: [5.08, 6.96], y: 2.175, yaw: 180, size: [0.4, 1.82], sure: 'photo' },
+    { id: 'hanging-plant-left', kind: 'hanging-plant', layer: 'ground', at: [2.98, 6.9], y: G1, yaw: 0, size: [0, 0.95], sure: 'photo' },
+    { id: 'hanging-plant-right', kind: 'hanging-plant', layer: 'ground', at: [5.36, 6.9], y: G1, yaw: 0, size: [0, 0.95], sure: 'photo' },
+    { id: 'sofa-radiator', kind: 'radiator', layer: 'ground', at: [ROOM_L, 5.4], y: 0, yaw: 90, size: [1.3, 0.5], sure: 'photo' },
+    { id: 'bay-radiator', kind: 'radiator', layer: 'ground', at: [4.16, 7.44], y: 0, yaw: 180, size: [0.58, 0.44], sure: 'photo' },
+    // --- dining room
+    { id: 'panel', kind: 'framed', layer: 'ground', at: [5.61, 1.875], y: 1.08, yaw: -90, size: [1.42, 1.16], colour: '#eadfc6', finish: PATTERNED, sure: 'photo' },
+    { id: 'back-sofa', kind: 'settee', layer: 'ground', at: [3.76, 1.78], y: 0, yaw: 0, count: 3, finish: 'throw', colour: '#2f7455', sure: 'photo', solid: [1.06, 0.41, 0.43, 0.62] },
+    { id: 'table', kind: 'table', layer: 'ground', at: [2.72, 0.72], y: 0, yaw: 0, size: [0.7, 0.98], sure: 'photo', solid: [0.36, 0.5, 0.5, 0.75] },
+    { id: 'chair-by-table', kind: 'spindle-chair', layer: 'ground', at: [3.33, 0.72], y: 0, yaw: -84, sure: 'photo', solid: [0.21, 0.2, 0.2, 0.45] },
+    { id: 'chair-by-shelves', kind: 'spindle-chair', layer: 'ground', at: [5.24, 3.24], y: 0, yaw: -62, sure: 'photo', solid: [0.21, 0.2, 0.2, 0.45] },
+    { id: 'cabinet-front', kind: 'cabinet-front', layer: 'ground', at: [5.67, 3.38], y: 0, yaw: -90, size: [0.7, 0.78], sure: 'photo' },
+    { id: 'bookshelves', kind: 'bookshelf', layer: 'ground', at: [PARTY, 3.385], y: 1.02, yaw: -90, size: [0.7, 1.38], count: 5, sure: 'photo' },
+    { id: 'vase', kind: 'vase-of-lilies', layer: 'ground', at: [5.5, 1.5], y: 0.91, yaw: 0, sure: 'photo' },
+    { id: 'candlestick', kind: 'candlestick', layer: 'ground', at: [5.49, 2.5], y: 0.91, yaw: 0, sure: 'photo' },
+    { id: 'dining-pole', kind: 'curtain-pole', layer: 'ground', at: [4.15, 0], y: 2.24, yaw: 0, size: [2.3, 0.44], sure: 'photo' },
+    { id: 'dining-curtain-left', kind: 'curtain', layer: 'ground', at: [3.19, 0.07], y: 2.215, yaw: 0, size: [0.4, 1.9], sure: 'photo' },
+    { id: 'dining-curtain-right', kind: 'curtain', layer: 'ground', at: [5.11, 0.07], y: 2.215, yaw: 0, size: [0.4, 1.9], sure: 'photo' },
+    { id: 'dining-radiator', kind: 'radiator', layer: 'ground', at: [4.15, 0], y: 0, yaw: 0, size: [1.3, 0.42], sure: 'guess' },
+    // --- the back garden, in summer
+    { id: 'garden-table', kind: 'garden-table', layer: 'out', at: [3.7, -5.4], y: LAND, yaw: 12, sure: 'guess', note: 'White plastic, from a photo of the garden. Where did it stand?', solid: [0.42, 0.42, 0.42, 0.72] },
+    ...([[3.65, -4.5, 180], [4.62, -5.2, 262], [3.95, -6.35, 14], [2.75, -5.6, 96]] as const).map(([x, z, yaw], i): Thing => ({ id: `garden-chair-${i}`, kind: 'garden-chair', layer: 'out', at: [x, z], y: LAND, yaw, sure: 'photo' })),
     { id: 'bedroom-2-radiator', kind: 'radiator', layer: 'first', at: [4.18, FRONT], y: F0, yaw: 180, size: [1.4, 0.46], colour: BED2.lime, sure: 'photo' },
   ],
   finishes: {
-    fleur: { file: 'carpet.webp', size: [0.34, 0.3315], average: '#4b413c' },
-    gritstone: { file: 'gritstone.webp', size: [1.32, 0.88], average: '#a9957c' },
-    slab: { file: 'slab.webp', size: [0.7, 0.7], average: '#c3af96' },
     dash: { file: 'pebbledash.webp', size: [1.2, 1.2], average: '#9a9084' },
     walling: { file: 'walling.webp', size: [1.32, 0.88], average: '#8b7e6a' },
     dressing: { file: 'dressing.webp', size: [0.9, 0.9], average: '#9e937a' },
@@ -394,13 +431,24 @@ export const house: Home = {
     vine: { file: 'glass-vine.webp', size: [1, 1], average: '#c8d0c4', fit: true, glass: true },
     vineLow: { file: 'glass-vine-low.webp', size: [1, 1], average: '#c8d0c4', fit: true, glass: true },
     rippled: { file: 'glass-rippled.webp', size: [1, 1], average: '#e0e6e6', fit: true, glass: true },
-    lilies: { file: 'lilies.webp', size: [0.52, 0.52], average: '#3c3f4b' },
-    bouquets: { file: 'bouquets.webp', size: [0.52, 0.52], average: '#5e5d5e' },
     ditsy: { file: 'ditsy.webp', size: [0.26, 0.26], average: '#f2ede7' },
     pile: { file: 'pile.webp', size: [0.6, 0.6], average: '#d8cab3' },
     crazy: { file: 'crazypaving.webp', size: [1.25, 1.25], average: '#7f6e61' },
-    darkwood: { file: 'darkwood.webp', size: [0.2, 0.9], average: '#674b39' },
-    chestnut: { file: 'chestnut.webp', size: [0.4, 0.4], average: '#7b4226' },
+    chestnut: { file: 'chestnut.webp', size: [0.4, 0.4], average: '#4b2a1b' },
+    buffstone: { file: 'buffstone.webp', size: [1.32, 0.88], average: '#b29669' },
+    buffslab: { file: 'buffslab.webp', size: [0.7, 0.7], average: '#b79d73' },
+    sprigs: { file: 'sprigs.webp', size: [0.8, 0.8], average: '#292f3b' },
+    teal: { file: 'teal.webp', size: [0.52, 0.52], average: '#708f93' },
+    lace: { file: 'lace.webp', size: [0.52, 0.52], average: '#7c989a' },
+    velvet: { file: 'velvet.webp', size: [0.9, 0.9], average: '#8f938a' },
+    tapestry: { file: 'tapestry.webp', size: [0.48, 0.48], average: '#615c4f' },
+    ruched: { file: 'ruched.webp', size: [0.6, 0.6], average: '#969a90' },
+    fringe: { file: 'fringe.webp', size: [0.5, 0.5], average: '#b9b19a' },
+    throw: { file: 'throw.webp', size: [0.9, 0.9], average: '#1d2232' },
+    oilcloth: { file: 'oilcloth.webp', size: [0.42, 0.42], average: '#e6ddcc' },
+    books: { file: 'books.webp', size: [1, 1], average: '#54443c', fit: true },
+    cds: { file: 'cds.webp', size: [1, 1], average: '#584e4a', fit: true },
+    videos: { file: 'videos.webp', size: [1, 1], average: '#604f41', fit: true },
     crt: { file: 'crt.webp', size: [1, 1], average: '#2c2e2b', fit: true },
   },
   heights: [

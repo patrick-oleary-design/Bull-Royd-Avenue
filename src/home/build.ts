@@ -24,6 +24,7 @@ export interface Face {
   colour?: string
   /** For timber: whether the grain runs across, and which part of the plank this is. */
   grain?: { across?: boolean; shift?: number }
+  crop?: [number, number]
   /** Shines by itself, whatever falls on it: colour and strength. `glow` always, `lit` when the lamps are on. */
   glow?: [string, number]
   lit?: [string, number]
@@ -71,6 +72,13 @@ function clip(p: P2[], f: (q: P2) => number): P2[] {
     if ((fa > 0 && fb < 0) || (fa < 0 && fb > 0)) { const t = fa / (fa - fb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]) }
   })
   return out.filter((q, i) => { const r = out[(i + 1) % out.length]; return Math.hypot(q[0] - r[0], q[1] - r[1]) > EPS })
+}
+
+/** A four-cornered piece that isn't quite flat (cloth, cushions), as two triangles that are. */
+function planar(p: V3[]): V3[][] {
+  if (p.length !== 4) return [p]
+  const n = unit(cross(sub(p[1], p[0]), sub(p[2], p[0])))
+  return Math.abs(dot(sub(p[3], p[0]), n)) < 2e-4 ? [p] : [[p[0], p[1], p[2]], [p[0], p[2], p[3]]]
 }
 
 const SLOPE_LINE = 2.3 // where the roof meets the wall upstairs, above the carpet
@@ -241,6 +249,15 @@ export function buildHome(home: Home) {
       }
       if (room.skirting) strip(L.floor, L.floor + 0.14, 0.018, false)
       if (room.pictureRail && !w.plain) strip(L.floor + room.pictureRail, L.floor + room.pictureRail + 0.045, 0.022, true)
+
+      // Coving: one slope, mitred into its neighbours
+      if (room.coving && w.y1 > top - 0.01) {
+        const turn = (q: P2, first: boolean) => { const o = joined(runs).find((r) => r !== w && Math.hypot((first ? r.to : r.from)[0] - q[0], (first ? r.to : r.from)[1] - q[1]) < 0.01); if (!o) return 0; const e: P2 = first ? [q[0] - o.from[0], q[1] - o.from[1]] : [o.to[0] - q[0], o.to[1] - q[1]]; const k = Math.hypot(...e) || 1; return Math.sign((e[0] / k) * n[0] + (e[1] / k) * n[1]) * (first ? -1 : 1) }
+        const c = room.coving, out = c * 0.9, a0 = turn(w.from, true) * out, a1 = turn(w.to, false) * out, at = (s: number, o: number): P2 => [w.from[0] + d[0] * s + n[0] * o, w.from[1] + d[1] * s + n[1] * o]
+        const ring: [number, number][] = [[0, top - c], [out * 0.18, top - c * 0.96], [out * 0.42, top - c * 0.45], [out, top - c * 0.1], [out, top]]
+        for (let i = 0; i + 1 < ring.length; i++) { const [[o, y], [o2, y2]] = [ring[i], ring[i + 1]], p = (s: number, q: number, h: number): V3 => { const g = at(s, q); return [g[0], h, g[1]] }, m = (q: number) => q / out
+          flat([p(a0 * m(o), o, y), p(l - a1 * m(o), o, y), p(l - a1 * m(o2), o2, y2), p(a0 * m(o2), o2, y2)], [n[0], -0.8, n[1]], { ...about, part: 'coving', tone: 'ceiling' }) }
+      }
 
       // Frames round doors and windows, on the room's side
       for (const { o, s0, s1 } of found) {
@@ -515,7 +532,7 @@ export function buildHome(home: Home) {
   for (const t of home.things) {
     const a = (t.yaw * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a)
     const turn = ([x, y, z]: V3): V3 => [x * c + z * n, y, -x * n + z * c]
-    for (const f of THINGS[t.kind](t)) flat(f.points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer: t.layer, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: true, finish: f.finish, colour: f.colour, glow: f.glow, lit: f.lit })
+    for (const f of THINGS[t.kind](t)) for (const points of planar(f.points)) flat(points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer: t.layer, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: t.layer !== 'out', finish: f.finish, colour: f.colour, glow: f.glow, lit: f.lit, grain: f.grain, crop: f.crop })
   }
   for (const s of home.shell) s.run.slice(1).forEach((b, i) => wall(s.run[i], b, s.y0, s.y1, [], { layer: s.level, part: 'outside wall', tone: s.tone ?? 'outer', finish: s.finish, sure: 'plan', inside: false }))
   for (const p of home.pipes) beam(p.from, p.to, p.size[0], p.size[1], { layer: p.layer, part: 'pipe', tone: 'dark', colour: p.colour, sure: 'photo', inside: false }, true)
@@ -598,7 +615,7 @@ export function triangles(faces: Face[], atlas: [number, number], want: (f: Face
         // Laid out from the corner of the house, so courses of stone and rows of carpet run on from one piece to the next
         const px = dotted(f.o, f.u) + s, py = dotted(f.o, f.v) + t, sh = f.grain?.shift ?? 0
         if (f.grain?.across) place.push(py + sh, px + sh * 1.7); else place.push(px + sh, py + sh * 1.7)
-        fit.push((s - bx0) / (bx1 - bx0), (t - by0) / (by1 - by0))
+        fit.push((f.crop?.[0] ?? 0) + ((s - bx0) / (bx1 - bx0)) * ((f.crop?.[1] ?? 1) - (f.crop?.[0] ?? 0)), (t - by0) / (by1 - by0))
         uv.push((cx + ((s - bx0) / (bx1 - bx0)) * cw) / atlas[0], (cy + ((t - by0) / (by1 - by0)) * ch) / atlas[1])
         face.push(fi)
       }

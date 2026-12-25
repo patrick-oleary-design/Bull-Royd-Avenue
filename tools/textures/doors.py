@@ -141,4 +141,4 @@ rippled()
 
 # The lining of the opening between the two living rooms (last, so the pine above stays as it was)
 pine(name='darkwood.webp', light='#6b4e3c', late_='#41291d', near='#462c1f', heart='#2c1a12', knots=(0, 1))
-pine(512, name='chestnut.webp', light='#7c4327', late_='#4a2313', near='#4f2715', heart='#35180d', knots=(0, 1))
+pine(512, name='chestnut.webp', light='#4c2b1c', late_='#2c160d', near='#30190f', heart='#1f0f08', knots=(0, 1))

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Menu, type Choice } from './Menu'
 import { TIMES } from '../home/times'
 import { interactables } from '../interactions/registry'
 import { hold } from '../player/mouse'
@@ -16,7 +17,7 @@ const guesses = [
   ...[...house.openings, ...house.blocks, ...house.things].filter((b) => b.sure === 'guess' && b.note).map((b) => ({ id: b.id, name: NAMES(b.id), note: b.note! })),
 ]
 function NAMES(id: string) {
-  return ({ 'side-step': 'Side door step', television: 'Television', mirror: 'Mirror', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling' } as Record<string, string>)[id] ?? id
+  return ({ 'side-step': 'Side door step', 'garden-table': 'Garden table', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling' } as Record<string, string>)[id] ?? id
 }
 
 /** How tall you are, by year. */
@@ -29,18 +30,12 @@ function Heights() {
   )
 }
 
-/** What time of day it is. */
-function Clock() {
-  const time = useStore((s) => s.time), set = useStore((s) => s.set)
-  return (
-    <div className="clock" role="group" aria-label="Time of day">
-      {TIMES.map((t) => <button key={t.id} aria-pressed={time === t.id} onClick={() => set({ time: t.id })}>{t.name.split(' ')[0]}<span className="wide">{t.name.replace(/^\S+/, '')}</span></button>)}
-    </div>
-  )
-}
+type View = '3d' | 'plan' | 'sure' | 'photos'
+const HEIGHTS: Choice<string>[] = house.heights.map((h) => ({ id: h.id, name: h.year, more: h.label }))
+const VIEWS: Choice<View>[] = [{ id: '3d', name: '3D view' }, { id: 'plan', name: 'Plan' }, { id: 'sure', name: 'What’s guessed' }, { id: 'photos', name: 'Photo spots' }]
 
 export function Hud() {
-  const { started, plan, sure, room, using, set } = useStore()
+  const { started, plan, sure, room, using, time, height, set } = useStore()
   const [photos, setPhotos] = useState(false)
 
   useEffect(() => {
@@ -75,6 +70,7 @@ export function Hud() {
       </main>
     )
   }
+  const view: View = photos ? 'photos' : plan ? 'plan' : sure ? 'sure' : '3d'
   const name = house.rooms.find((r) => r.id === room)?.name ?? 'Outside'
   return (
     <>
@@ -85,12 +81,10 @@ export function Hud() {
           {!touch && <kbd>E</kbd>}{using.label}
         </button>
       )}
-      <Clock />
-      {!plan && <Heights />}
-      <nav className="tools" aria-label="Views">
-        <button aria-pressed={!!plan} onClick={() => { setPhotos(false); if (plan) hold(); set({ plan: plan ? false : 'ground' }) }}>Plan</button>
-        <button aria-pressed={sure} onClick={() => { setPhotos(false); set({ sure: !sure }) }}>What’s guessed</button>
-        <button aria-pressed={photos} aria-expanded={photos} onClick={() => setPhotos(!photos)}>Photo spots</button>
+      <nav className="tools" aria-label="View, time and height">
+        <Menu label="View" value={view} choices={VIEWS} onChoose={(v) => { setPhotos(v === 'photos'); set({ plan: v === 'plan' ? 'ground' : false, sure: v === 'sure' }) }} />
+        <Menu label="Time of day" value={time} choices={TIMES} onChoose={(t) => set({ time: t })} />
+        <Menu label="How tall you are" value={height} choices={HEIGHTS} onChoose={(h) => set({ height: h })} />
       </nav>
       {photos && (
         <div className="panel">

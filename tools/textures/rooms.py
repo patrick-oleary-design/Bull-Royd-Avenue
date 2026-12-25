@@ -195,6 +195,8 @@ def sprigs(S=1280, M=800.):
                     bloom(-6, -24, 5.6, rgb('#d9c9a4')); bloom(-24, -14, 4.6, rgb('#c6b48d')); bloom(16, -20, 6.2, rgb('#dccfae')); bloom(30, -5, 4.2, rgb('#b9a47c')); bloom(6, -8, 4.6, rgb('#c9b88f'))
                 else: bloom(0, 0, 3.1, rgb('#b3a27e')); bloom(8, 4, 2.3, rgb('#8f8468'))
                 c.restore()
+    for i in range(32):
+        for j in range(16): c.arc((j + (.5 if i % 2 else 0)) * M / 16, i * M / 32, 1.1, 0, 2 * pi); c.set_source_rgb(*rgb('#454e60')); c.fill()
     n = 4
     for i in range(n):
         for j in range(n):
@@ -202,24 +204,26 @@ def sprigs(S=1280, M=800.):
     im = cv(s, S) * (1 + wrap_noise(S, S, 2.2) * .5 + wrap_noise(S, S, 5) * .25)[..., None]; save('sprigs.webp', np.clip(im, 0, 255).astype(np.uint8), 78)
 sprigs()
 
-def velvet(S=512, name='velvet.webp', col='#7b7d72', much=.22):
+def velvet(S=512, name='velvet.webp', col='#8f938a', much=.07):
     n = wrap_noise(S, S, 90) * much + wrap_noise(S, S, 26) * much * .6 + wrap_noise(S, S, 1.8) * .07; save(name, np.clip(hexed(col) * (1 + n)[..., None], 0, 255).astype(np.uint8), 74)
 velvet(); velvet(name='throw.webp', col='#1e2333', much=.3)
 
 def tapestry(S=768, M=480.):
     """Upholstery: dark, crowded with faded roses and leaves, woven."""
-    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, S, S); c = cairo.Context(s); c.scale(S / M, S / M); c.set_source_rgb(*rgb('#3a3a35')); c.paint(); items = []
-    for q in range(190): items.append(('leaf', rng.random() * M, rng.random() * M, rng.random() * 6.3, rng.uniform(18, 34)))
-    for q in range(26): items.append(('rose', *(((q % 5) + .5 + rng.uniform(-.3, .3)) * M / 5, ((q // 5) + .5 + rng.uniform(-.3, .3)) * M / 5.2), rng.random() * 6.3, rng.uniform(15, 24)))
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, S, S); c = cairo.Context(s); c.scale(S / M, S / M); c.set_source_rgb(*rgb('#403f38')); c.paint(); items = []
+    for q in range(330): items.append(('leaf', rng.random() * M, rng.random() * M, rng.random() * 6.3, rng.uniform(16, 38)))
+    for q in range(26): items.append(('rose', *(((q % 5) + .5 + rng.uniform(-.3, .3)) * M / 5, ((q // 5) + .5 + rng.uniform(-.3, .3)) * M / 5.2), rng.random() * 6.3, rng.uniform(17, 27)))
     for kind, x, y, a, z in items:
         for ox in (-M, 0, M):
             for oy in (-M, 0, M):
                 if not (-40 < x + ox < M + 40 and -40 < y + oy < M + 40): continue
                 c.save(); c.translate(x + ox, y + oy); c.rotate(a)
-                if kind == 'leaf': c.move_to(0, 0); c.curve_to(z * .3, -z * .32, z * .75, -z * .25, z, 0); c.curve_to(z * .7, z * .2, z * .3, z * .3, 0, 0); k = (x * 7 + y * 3) % 1; c.set_source_rgb(*mix(rgb('#5d6152'), rgb('#8c8468'), k * .8)); c.fill()
+                if kind == 'leaf': c.move_to(0, 0); c.curve_to(z * .3, -z * .32, z * .75, -z * .25, z, 0); c.curve_to(z * .7, z * .2, z * .3, z * .3, 0, 0); k = (x * 7 + y * 3) % 1; c.set_source_rgb(*mix(rgb('#5a5d50'), rgb('#a39d84'), k * .9)); c.fill()
                 else:
-                    for r, col in ((1, '#a08c6c'), (.78, '#c0a882'), (.55, '#a5805f'), (.32, '#d3bf97')):
-                        for q in range(6): c.arc(cos(q * 1.047 + r * 3) * z * r * .48, sin(q * 1.047 + r * 3) * z * r * .48, z * r * .42, 0, 2 * pi); c.set_source_rgb(*rgb(col)); c.fill()
+                    for q in range(5): # five open petals, folded at the edge, and a dark throat
+                        c.save(); c.rotate(q * 1.2566); c.move_to(0, 0); c.curve_to(z * .35, -z * .75, z * 1.1, -z * .7, z * 1.05, 0); c.curve_to(z * 1.1, z * .5, z * .4, z * .55, 0, 0)
+                        g = cairo.LinearGradient(0, 0, z, 0); g.add_color_stop_rgb(0, *rgb('#8a6350')); g.add_color_stop_rgb(.4, *rgb('#c4a184')); g.add_color_stop_rgb(1, *rgb('#e2ceae')); c.set_source(g); c.fill_preserve(); c.set_source_rgba(.25, .2, .16, .5); c.set_line_width(.8); c.stroke(); c.restore()
+                    c.arc(0, 0, z * .16, 0, 2 * pi); c.set_source_rgb(*rgb('#d8bd84')); c.fill()
                 c.restore()
     im = cv(s, S); y, x = np.mgrid[0:S, 0:S]; save('tapestry.webp', np.clip(im * (.93 + .1 * ((x // 2 + y // 2) % 2))[..., None] * (1 + wrap_noise(S, S, 3) * .16)[..., None], 0, 255).astype(np.uint8), 78)
 tapestry()
@@ -230,8 +234,8 @@ def folds(name, col, S=512, n=9, deep=.55):
     for k, amp in ((n, 1), (n * 2 + 1, .4), (n - 3, .5)): w += amp * np.sin(2 * pi * k * x + rng.random() * 6)
     w = w / np.abs(w).max(); g = np.gradient(w) * S / n / 6; im = hexed(col) * (1 + w * deep * .45 + g * deep * .35)[None, :, None] * (1 + wrap_noise(S, S, 60) * .12 + wrap_noise(S, S, 2) * .05)[..., None]
     save(name, np.clip(im, 0, 255).astype(np.uint8), 76)
-folds('curtain.webp', '#20232f', deep=1.1); folds('ruched.webp', '#86877b', n=22, deep=.8)
-folds('fringe.webp', '#b8a788', n=48, deep=.9)
+folds('curtain.webp', '#20232f', deep=1.1); folds('ruched.webp', '#969a90', n=22, deep=.8)
+folds('fringe.webp', '#b9b09a', n=48, deep=.9)
 
 def spines(name, S, H, thick, tall, lying=False):
     """A shelf of books or a stack of CDs, seen from the edge. No titles you could read."""

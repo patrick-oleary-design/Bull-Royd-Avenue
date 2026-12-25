@@ -15,7 +15,10 @@ import numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public/textures')
 rng = np.random.default_rng(16)
 
+SPARE_IN = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spare')
+SPARE = ('carpet', 'lilies', 'bouquets', 'darkwood', 'gritstone', 'slab') # not in the house just now, or only used to make others
 def save(name, im, q=88):
+    OUT = SPARE_IN if name.split('.')[0] in SPARE else globals()['OUT']
     cv2.imwrite(os.path.join(OUT, name), im, [cv2.IMWRITE_WEBP_QUALITY, q])
     m = ((im.reshape(-1, 3) / 255.) ** 2.2).mean(0) ** (1 / 2.2) * 255
     print(name, im.shape[1], 'x', im.shape[0], 'average #%02x%02x%02x' % tuple(int(v) for v in m[::-1]), os.path.getsize(os.path.join(OUT, name)) // 1000, 'KB')

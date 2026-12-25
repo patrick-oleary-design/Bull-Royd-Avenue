@@ -154,6 +154,29 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 | A real mirror | You see the room in it, and that's what mirrors in houses do | A painted-on reflection. It costs drawing the house twice, so only from the rooms that can see it |
 | Lamps in the middle of each ceiling, all on at night | Nobody has said otherwise yet | Asking about every room first |
 
+## Stage 5: furnishing it from family photos (25 December 2026)
+
+**What went in:** ten phone snaps of old prints. They were read, and the crops made from them destroyed. The prints show two decades of decoration and the same sofa.
+
+### What we did
+
+| | Step | How | In an app |
+| --- | --- | --- | --- |
+| 1 | **Make a list, with evidence** | Every object, which prints it's in, which wall it's against. Things in three or four prints are certain | A vision model does this well, and it's the only step that needs to see the photo |
+| 2 | **Delete the pictures** | Everything after this works from the list and a few sampled colours | See `docs/PRIVACY.md`. This order matters: extract, delete, *then* build |
+| 3 | **Place things by what they're next to** | "Sofa along the hall wall, radiator behind it, lamp on the corner shelf beyond." The walls were already measured, so neighbours are enough | Automatic, once the room exists |
+| 4 | **Model each piece in code** | Twenty-five kinds: the suite, spindle chairs, curtains, chandeliers, hi-fi, bookshelves, plants. About twenty lines each | A library, with a few numbers to change per piece. A sofa is seats, arms, back, legs, cloth |
+| 5 | **Redraw the cloth and paper** | Sponged blue-green, lace stripes, tapestry, ruching, fringe, a sprigged carpet | Pattern families, tinted and scaled |
+
+### What we learned
+
+1. **Furnishing went much faster than building the house did.** Once walls are right, things have somewhere to go.
+2. **Corroboration beats resolution.** Ten blurry prints that overlap are better than one sharp one. The same lamp from two sides fixes where it stood.
+3. **Photos corrected memory and an earlier photo.** The carpet was sprigged, not fleur-de-lis. The papers were blue-green by the late nineties and navy before that. The stone was golden. The dark lining of the opening was orange pine: the first photo had it in shadow.
+4. **There are eras in the evidence whether you plan for them or not.** A PlayStation game or a birthday card dates a print. The furniture stayed while the walls changed, which is how eras should work: change a few things, keep the rest.
+5. **Mirrors in photos show the other side of the room.** One gave us the bay window from behind the camera.
+6. **A room full of things is much darker.** Navy carpet, navy curtains and dark paper drink the light. That's what it was like.
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.

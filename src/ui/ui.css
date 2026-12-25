@@ -21,7 +21,17 @@ p { margin: 0; }
 
 .room { position: fixed; left: 24px; top: 24px; padding: 8px 14px; background: var(--paper); border-radius: 8px; font-weight: 600; pointer-events: none; }
 .dot { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #0006; pointer-events: none; }
-.tools { position: fixed; right: 24px; top: 24px; display: flex; gap: 8px; }
+.tools { position: fixed; z-index: 2; right: 24px; top: 24px; display: flex; gap: 8px; }
+.menu { position: relative; }
+.menu-button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 0 14px 0 16px; font-weight: 600; white-space: nowrap; }
+.menu small { font-size: 0.86em; font-weight: 400; color: var(--soft); }
+.menu-button svg { flex: none; transition: transform 0.15s; }
+.menu-button[aria-expanded='true'] svg { transform: rotate(180deg); }
+.menu-list { position: absolute; z-index: 3; right: 0; top: calc(100% + 6px); min-width: 100%; padding: 6px; display: grid; gap: 2px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px #0003; }
+.menu-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; padding: 10px 12px; min-height: 44px; border: 0; background: none; text-align: left; white-space: nowrap; }
+.menu-list button:hover, .menu-list button:focus-visible { background: #e9e5dc; outline-offset: -2px; }
+.menu-list button[aria-checked='true'] { background: var(--ink); color: var(--paper); }
+.menu-list button[aria-checked='true'] small { color: inherit; opacity: 0.75; }
 .panel { position: fixed; right: 24px; top: 80px; width: min(320px, calc(100vw - 48px)); max-height: calc(100dvh - 220px); overflow: auto; padding: 16px; background: var(--paper); border-radius: 12px; font-size: 14px; }
 .spots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .spots button { width: 100%; padding: 6px 12px; text-align: left; line-height: 1.2; }
@@ -38,25 +48,19 @@ p { margin: 0; }
 .dot.on { width: 11px; height: 11px; margin: -5.5px; background: none; border: 2px solid #fff; }
 .prompt { position: fixed; left: 50%; top: calc(50% + 44px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 600; }
 .prompt kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 6px; background: var(--ink); color: var(--paper); font: inherit; font-size: 14px; }
-.heights { position: fixed; right: 24px; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
 .heights button { padding: 6px 14px; line-height: 1.2; font-size: 14px; }
-.clock { position: fixed; right: 24px; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 52px); display: flex; gap: 8px; }
-.clock button { padding: 6px 14px; line-height: 1.2; font-size: 14px; }
 .heights b { font-weight: 600; }
 .heights span { opacity: 0.75; }
-.start .heights { position: static; margin-top: 20px; }
+.start .heights { display: flex; gap: 8px; margin-top: 20px; }
 .start .heights button { flex: 1; padding: 6px 4px; }
 .start .go { margin-top: 12px; }
 
 @media (max-width: 640px) {
-  .heights:not(.start .heights) { right: 16px; gap: 6px; }
-  .heights:not(.start .heights) button { padding: 6px 10px; }
-  .heights:not(.start .heights) button b { display: block; }
-  .clock { right: 16px; gap: 6px; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 56px); }
-  .clock button { padding: 6px 10px; }
-  .clock .wide { display: none; }
   .tools { left: 16px; right: 16px; top: max(16px, env(safe-area-inset-top)); }
-  .tools button { flex: 1; padding: 0 8px; font-size: 14px; }
+  .menu { flex: 1 1 auto; }
+  .menu-button { padding: 0 10px 0 12px; font-size: 14px; }
+  .menu-button small { display: none; }
+  .menu:first-child .menu-list { left: 0; right: auto; }
   .room { left: 16px; top: calc(max(16px, env(safe-area-inset-top)) + 56px); }
   .panel { right: 16px; left: 16px; width: auto; top: calc(max(16px, env(safe-area-inset-top)) + 56px); max-height: 34dvh; }
   .floors button { padding: 0 12px; }

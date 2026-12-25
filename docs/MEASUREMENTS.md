@@ -58,14 +58,25 @@ Measured from the two living room photos, the same way as the heights: each corn
 - The dining room hearth and fire back were crazy paving, in slightly darker colours than the picture he sent
 - From the family photo: the gas fire, the speaker, the pine cupboard, the plants, the dark wood lining of the opening, a picture in the alcove
 
+### The living and dining room, from ten family prints (since deleted)
+
+- **Papers, later nineties:** alcoves in plain sponged blue-green with a tiny sprig; the living room chimney breast in the same colours with stripes of pale strapwork; dining chimney breast plain, with a cream frame about 1.4 × 1.15 m holding the patterned one. **Before that:** navy, with cream lilies
+- **Carpet:** navy, small tied sprays of cream flowers about 20 cm apart, pin dots between. In both periods
+- **Stone:** golden sandstone. Crazy paving at the back of the living room fireplace too, with a plant in it instead of a fire
+- **Opening between the rooms:** lined in orange pine, about 12 cm deep
+- **Suite:** a three-seater along the hall wall, radiator behind it; an armchair with its back to the bay. Silver-green velvet, flowered tapestry, mahogany on the arms, fringe. A second sofa in the dining room under a navy throw
+- **Living room:** big black television on the corner unit; black hi-fi with one speaker showing, a CD tower beside it, videos in the opening below; mirror about 1.1 × 0.9 m, dark with a gold edge, resting just above the mantel; clock to the right of the television; pine corner shelves; a navy lamp by the sofa, a black one on the mantel; hanging plants either side of the bay
+- **Dining room:** pine shelves of books in the alcove by the opening, a pine cupboard under them; a table with a fruit-patterned cloth under the hatch; spindle chairs; vase of lilies on the mantel; pine across the top of the window
+- **Curtains** plain navy, on brass poles with rings. **Lights** brass with frosted tulips. **Coving** in both rooms
+
 ## Still to ask
 
 1. Skirting board colours, room by room (he's going to send them)
 2. The landing: orange too? Which walls of Bedroom 1 had the paper?
 3. Did the hatch have doors?
-4. What was in the living room fireplace?
-5. The mirror and the framed panel: how high, how big?
-6. The lights: what were the shades like, and did any room have wall lights?
+4. Which year should it be: blue-green papers, or the navy ones before them?
+5. Did the sofa in the dining room face the living room, or have its back to the fire? The photos show both
+6. The lights in the other rooms: what were the shades like?
 7. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
 8. The kitchen, bathroom, toilet and porch: colours, floors
 9. Was there a loft hatch, and where?

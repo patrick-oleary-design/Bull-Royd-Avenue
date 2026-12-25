@@ -1,19 +1,20 @@
+import * as made from './furniture'
 import type { Thing } from './types'
 
-type V3 = [number, number, number]
+export type V3 = [number, number, number]
 /** One flat surface of a thing, in its own space: x to its right, y up from what it stands on, z out of its front. */
-export interface Facet { points: V3[]; facing: V3; colour?: string; finish?: string; /** Shines: see Face. */ glow?: [string, number]; lit?: [string, number] }
+export interface Facet { points: V3[]; facing: V3; colour?: string; finish?: string; /** For timber and cloth: see Face. */ grain?: { across?: boolean; shift?: number }; /** Use only this much of the picture, across (finishes that `fit`). */ crop?: [number, number]; /** Shines: see Face. */ glow?: [string, number]; lit?: [string, number] }
 
 /** A box with a different size front and back, which is most of what a television is. */
-function hull(z0: number, z1: number, a: [number, number, number, number], b: [number, number, number, number], colour: string, ends = true): Facet[] {
+export function hull(z0: number, z1: number, a: [number, number, number, number], b: [number, number, number, number], colour: string, ends = true): Facet[] {
   const ring = ([x0, y0, x1, y1]: typeof a, z: number): V3[] => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
   const f = ring(a, z0), k = ring(b, z1), out: V3[] = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]]
   const sides = out.map((facing, i): Facet => ({ points: [f[i], f[(i + 1) % 4], k[(i + 1) % 4], k[i]], facing, colour }))
   return ends ? [...sides, { points: f, facing: [0, 0, 1], colour }, { points: k, facing: [0, 0, -1], colour }] : sides
 }
 
-/** A 21-inch set from the middle of the nineties: black plastic, square shoulders, and a great deal of back. Switched off. */
-function tv1990s(): Facet[] {
+/** A 21-inch set (or `size` times that) from the middle of the nineties: black plastic, square shoulders, and a great deal of back. Switched off. */
+function tv1990s(t: Thing): Facet[] {
   const CASE = '#2f2d2c', TRIM = '#232221', W = 0.265, H = 0.455, S = { x: 0.213, y0: 0.112, y1: 0.432 }
   const deep = -0.014
   const front: Facet[] = [
@@ -33,17 +34,18 @@ function tv1990s(): Facet[] {
   // Speaker slots either side, a row of buttons, the standby light
   const slots = [-1, 1].flatMap((side) => Array.from({ length: 5 }, (_, i) => bump(side * 0.235 - 0.02, 0.034 + i * 0.013, side * 0.235 + 0.02, 0.039 + i * 0.013, 0.003, '#454240'))).flat()
   const buttons = Array.from({ length: 5 }, (_, i) => bump(0.02 + i * 0.026, 0.052, 0.038 + i * 0.026, 0.06, 0.004, '#56524e')).flat()
+  const k = t.size?.[0] ?? 1
   return [
     ...front, ...hull(0, -0.15, [-W, 0.012, W, H], [-W, 0.012, W, H], CASE, false),
     ...hull(-0.15, -0.4, [-W, 0.012, W, H], [-0.17, 0.03, 0.17, 0.36], CASE),
     ...hull(-0.4, -0.45, [-0.11, 0.06, 0.11, 0.26], [-0.09, 0.07, 0.09, 0.24], TRIM),
     ...hull(-0.02, -0.34, [-0.2, 0, 0.2, 0.012], [-0.15, 0, 0.15, 0.012], TRIM),
     ...slots, ...buttons, ...bump(-0.155, 0.05, -0.105, 0.064, 0.005, '#4a4643'), ...bump(-0.085, 0.054, -0.079, 0.06, 0.003, '#8c2f26'),
-  ]
+  ].map((f): Facet => ({ ...f, points: f.points.map(([x, y, z]): V3 => [x * k, y * k, z * k]) }))
 }
 
-type Rect = [number, number, number, number]
-const box = (r: Rect, z0: number, z1: number, colour: string, finish?: string): Facet[] => hull(z1, z0, r, r, colour).map((f) => ({ ...f, finish }))
+export type Rect = [number, number, number, number]
+export const box = (r: Rect, z0: number, z1: number, colour: string, finish?: string): Facet[] => hull(z1, z0, r, r, colour).map((f) => ({ ...f, finish }))
 
 /** A gas fire of about 1980: a dark canopy, chrome on every edge, three bars. The bottom one's lit. */
 function gasFire(): Facet[] {
@@ -69,10 +71,11 @@ const ring = (y: number, r0: number, r1: number, z: number, colour: string, n = 
   const at = (k: number, r: number): V3 => [Math.cos((k / n) * 2 * Math.PI) * r, y + Math.sin((k / n) * 2 * Math.PI) * r, z]
   return { points: r0 ? [at(i, r0), at(i, r1), at(i + 1, r1), at(i + 1, r0)] : [[0, y, z], at(i, r1), at(i + 1, r1)], facing: [0, 0, 1], colour }
 })
-/** Half of a big black stereo, with the tapes and CDs that always end up on top. */
-function speaker(): Facet[] {
+/** Half of a big black stereo, with the tapes and CDs that always end up on top (none if `count` is 0). */
+function speaker(t: Thing): Facet[] {
   const H = 0.44, out: Facet[] = [...box([-0.13, 0, 0.13, H], -0.26, 0, '#201f21')]
   for (const [y, r] of [[0.375, 0.027], [0.275, 0.05], [0.125, 0.088]]) out.push(...ring(y, 0, r * 0.82, 0.002, '#141416'), ...ring(y, r * 0.82, r, 0.004, '#4b4b50'))
+  if (t.count === 0) return out
   const tape = ['#d8d4c8', '#2c2b2d', '#8d8a84', '#ece8dd', '#3b3a3c', '#a29c90', '#c23a35', '#5b5956', '#dcd6c6', '#77736c'], shake = (i: number) => (((i * 37) % 11) - 5) * 0.0011
   let y = H
   const cds = (n: number) => { for (let i = 0; i < n; i++, y += 0.0104) out.push(...box([-0.112 + shake(i + n), y, 0.03 + shake(i + n), y + 0.0098], -0.2, -0.076, i % 3 ? '#4a494b' : '#8f8d8a')) }
@@ -95,15 +98,16 @@ function cabinetFront(t: Thing): Facet[] {
 }
 
 /** A picture frame, a mirror, or a panel of wallpaper: moulding round the edge, `finish` or `colour` inside. */
-function framed(t: Thing, moulding: { wide: number; deep: number; colour?: string; finish?: string }, inside: Pick<Facet, 'colour' | 'finish'>): Facet[] {
+function framed(t: Thing, moulding: { wide: number; deep: number; gilt?: boolean; colour?: string; finish?: string }, inside: Pick<Facet, 'colour' | 'finish'>): Facet[] {
   const [w, h] = t.size!, x = w / 2, { wide: m, deep: d } = moulding, look = { colour: moulding.colour, finish: moulding.finish }
   const corners = (i: number, z: number): V3[] => [[-x + i, i, z], [x - i, i, z], [x - i, h - i, z], [-x + i, h - i, z]], away: V3[] = [[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]]
   const between = (a: V3[], b: V3[], tilt: number, z: number): Facet[] => away.map((n, i) => ({ points: [a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]], facing: [n[0] * tilt, n[1] * tilt, z], ...look }))
-  return [...between(corners(0, 0), corners(0, d * 0.7), 1, 0), ...between(corners(0, d * 0.7), corners(m * 0.35, d), 0.5, 1), ...between(corners(m * 0.35, d), corners(m, 0.006), -0.4, 1), { points: corners(m, 0.005), facing: [0, 0, 1], ...inside }]
+  const gilt = moulding.gilt ? between(corners(m, 0.012), corners(m + 0.02, 0.006), -0.5, 1).map((f): Facet => ({ ...f, finish: undefined, colour: '#b99a5b' })) : []
+  return [...gilt, ...between(corners(0, 0), corners(0, d * 0.7), 1, 0), ...between(corners(0, d * 0.7), corners(m * 0.35, d), 0.5, 1), ...between(corners(m * 0.35, d), corners(m, 0.006), -0.4, 1), { points: corners(m, 0.005), facing: [0, 0, 1], ...inside }]
 }
 
 /** Leaves that spring from a pot and arch over. */
-function leaves(n: number, long: number, rise: number, wide: number, colours: string[], seed: number, y0: number): Facet[] {
+export function leaves(n: number, long: number, rise: number, wide: number, colours: string[], seed: number, y0: number): Facet[] {
   let k = seed; const r = () => (k = (k * 16807) % 2147483647) / 2147483647, out: Facet[] = []
   for (let i = 0; i < n; i++) {
     const a = ((i + r() * 0.8) / n) * 2 * Math.PI * 5, l = long * (0.6 + r() * 0.5), up = rise * (0.6 + r() * 0.6), d: [number, number] = [Math.cos(a), Math.sin(a)], S = 4, colour = colours[i % colours.length]
@@ -112,7 +116,7 @@ function leaves(n: number, long: number, rise: number, wide: number, colours: st
   }
   return out
 }
-const pot = (r: number, h: number, colour: string, n = 10): Facet[] => {
+export const pot = (r: number, h: number, colour: string, n = 10): Facet[] => {
   const at = (i: number, k: number, y: number): V3 => [Math.cos((i / n) * 2 * Math.PI) * k, y, Math.sin((i / n) * 2 * Math.PI) * k]
   return [...Array.from({ length: n }, (_, i): Facet => ({ points: [at(i, r * 0.75, 0), at(i + 1, r * 0.75, 0), at(i + 1, r, h), at(i, r, h)], facing: [...at(i + 0.5, 1, 0)] as V3, colour })), { points: Array.from({ length: n }, (_, i) => at(i, r, h - 0.004)), facing: [0, 1, 0], colour: '#3a2c22' }]
 }
@@ -136,11 +140,14 @@ function radiator(t: Thing): Facet[] {
 
 export const THINGS: Record<Thing['kind'], (t: Thing) => Facet[]> = {
   'tv-1990s': tv1990s, 'gas-fire': gasFire, speaker, tapes, 'cabinet-front': cabinetFront, radiator, pendant,
+  settee: made.settee, 'spindle-chair': made.spindleChair, curtain: made.curtain, 'curtain-pole': made.curtainPole, chandelier: made.chandelier, 'corner-shelf': made.cornerShelf, lamp: made.lamp,
+  'umbrella-plant': made.umbrellaPlant, 'hanging-plant': made.hangingPlant, 'vase-of-lilies': made.vaseOfLilies, clock: made.clock, 'hi-fi': made.hiFi, 'cd-tower': made.cdTower, videos: made.videos,
+  bookshelf: made.bookshelf, table: made.table, candlestick: made.candlestick, 'garden-table': made.gardenTable, 'garden-chair': made.gardenChair,
   framed: (t) => framed(t, { wide: 0.045, deep: 0.022, colour: t.colour }, { finish: t.finish, colour: t.finish ? undefined : '#e9e2d0' }),
   // The glass is drawn by world/Mirror.tsx. This is what's behind it
-  mirror: (t) => framed(t, { wide: MIRROR_FRAME, deep: 0.035, finish: t.finish, colour: t.colour }, { colour: '#a9adae' }),
+  mirror: (t) => framed(t, { wide: MIRROR_FRAME - 0.02, deep: 0.035, gilt: true, finish: t.finish, colour: t.colour }, { colour: '#a9adae' }),
   'spider-plant': () => [...pot(0.075, 0.12, '#6d3f2c'), ...leaves(38, 0.33, 0.17, 0.0075, ['#5f7a45', '#7f9560', '#a9b487', '#4d6a3a'], 7, 0.12)],
   'pot-plant': () => [...pot(0.045, 0.06, '#3b2f2b'), ...leaves(26, 0.075, 0.075, 0.011, ['#3f5433', '#33472b', '#546b41'], 11, 0.06)],
   dish: () => [...pot(0.085, 0.035, '#4c4a4a', 14)],
 }
-export const MIRROR_FRAME = 0.075
+export const MIRROR_FRAME = 0.095
