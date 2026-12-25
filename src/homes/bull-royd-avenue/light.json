@@ -1,1 +1,1 @@
-{"house":"bc615a8d","sun":{"day":80,"hours":10.25},"samples":400,"doors":["front-door","side-door"]}
+{"doors":["front-door","side-door"],"times":{"day":{"house":"d140ec50","samples":400},"golden":{"house":"d140ec50","samples":400},"night":{"house":"d140ec50","samples":400}}}

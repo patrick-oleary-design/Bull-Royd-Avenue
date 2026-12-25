@@ -9,6 +9,7 @@ import { Doors } from './world/Doors'
 import { Glass } from './world/Glass'
 import { House } from './world/House'
 import { Sky } from './world/Sky'
+import { Times } from './world/times'
 import { exposeForTesting } from './dev'
 
 export function App() {
@@ -23,6 +24,7 @@ export function App() {
         frameloop={location.search.includes('still') ? 'never' : 'always'}
       >
         <Sky />
+        <Times />
         <Suspense fallback={null}><House /><Doors /><Glass /></Suspense>
         <InteractionManager />
         <Player />

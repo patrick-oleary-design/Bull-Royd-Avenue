@@ -1,6 +1,6 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, Color, TextureLoader, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, Color, TextureLoader, type Group, type Texture } from 'three'
 import { triangles, type Face, type Mesh } from '../home/build'
 import { TONES } from '../home/tones'
 import { Interactable } from '../interactions/Interactable'
@@ -10,7 +10,8 @@ import { SURE_COLOUR } from './House'
 import { doorLabel, doors, useDoor, type Door } from './hinges'
 import { useFinishes } from './finishes'
 import { house, model } from './model'
-import { daylight, lightFiles, plaster } from './surface'
+import { daylight, plaster } from './surface'
+import { firstLight, lightFiles } from './times'
 
 /** Every door, on its hinges. */
 export function Doors() {
@@ -21,7 +22,8 @@ export function Doors() {
 
 /** Each thing a door is made of is a mesh: the wood, the brass, the glass. All swing together. */
 function Leaf({ door, visible }: { door: Door; visible: boolean }) {
-  const pictures = useLoader(TextureLoader, lightFiles), finishes = useFinishes()
+  firstLight(useLoader(TextureLoader, lightFiles('day')) as Texture[])
+  const finishes = useFinishes()
   const sure = useStore((s) => s.sure)
   const hinge = useRef<Group>(null)
   const swing = useMemo(() => ({ value: door.now }), [door])
@@ -41,10 +43,10 @@ function Leaf({ door, visible }: { door: Door; visible: boolean }) {
       const tone = paint((f) => f.colour ?? TONES[f.tone]), known = paint((f) => SURE_COLOUR[f.sure])
       g.setAttribute('color', tone)
       if (made?.glass) glaze(g, shut, open, door); else if (made) set('place', shut.place.map((v, i) => v / made.size[i % 2]), 2)
-      const material = plaster(pictures, { leaf: true, swing, finish: finish ? finishes[finish] : undefined, glass: made?.glass })
+      const material = plaster({ leaf: true, swing, finish: finish ? finishes[finish] : undefined, glass: made?.glass })
       return { finish, g, material, tone, known, glass: !!made?.glass }
     })
-  }, [door, pictures, swing]) // eslint-disable-line
+  }, [door, swing]) // eslint-disable-line
   useMemo(() => parts.forEach((p) => { p.g.setAttribute('color', sure ? p.known : p.tone); p.material.uniforms.bare.value = sure ? 1 : 0 }), [parts, sure])
   // Which way round it turns: whichever carries the shut leaf's direction away from `out`
   const way = door.along[0] * door.out[1] - door.along[1] * door.out[0] > 0 ? 1 : -1

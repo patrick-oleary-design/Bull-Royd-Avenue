@@ -1,6 +1,6 @@
 import { useLoader } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, Color, ShapeUtils, TextureLoader, Vector2, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, Color, ShapeUtils, TextureLoader, Vector2, type Group, type Texture } from 'three'
 import { triangles, type Face, type Layer } from '../home/build'
 import { TONES } from '../home/tones'
 import type { Sure } from '../home/types'
@@ -8,7 +8,9 @@ import { solid } from '../interactions/registry'
 import { useStore } from '../store'
 import { house, lightMatches, model } from './model'
 import { finishNames, useFinishes } from './finishes'
-import { lightFiles, plaster } from './surface'
+import { Mirrors } from './Mirror'
+import { plaster } from './surface'
+import { firstLight, lightFiles } from './times'
 
 const LAYERS: Layer[] = ['ground', 'groundTop', 'first', 'firstTop', 'roof', 'out']
 export const SURE_COLOUR: Record<Sure, string> = { plan: '#e9e5dd', photo: '#8fb4c9', guess: '#e58a4e' }
@@ -25,6 +27,11 @@ function geometry(layer: Layer, finish?: string) {
     const c = new Float32Array(m.face.length * 3), k = new Color()
     m.face.forEach((fi, i) => k.set(of(model.faces[fi])).toArray(c, i * 3))
     return new BufferAttribute(c, 3)
+  }
+  if (!finish) {
+    const own = new Float32Array(m.face.length * 3), dark = new Float32Array(m.face.length), k = new Color()
+    m.face.forEach((fi, i) => { const f = model.faces[fi], s = f.glow ?? f.lit; if (s) { k.set(s[0]).multiplyScalar(s[1]).toArray(own, i * 3); dark[i] = f.lit ? 1 : 0 } })
+    g.setAttribute('own', new BufferAttribute(own, 3)); g.setAttribute('dark', new BufferAttribute(dark, 1))
   }
   // With no light picture to go by, shade by which way things face
   const plain = (f: Face) => { const k = new Color(f.colour ?? TONES[f.tone]).multiplyScalar(0.72 + 0.22 * f.n[1] + 0.1 * f.n[2] - 0.05 * f.n[0]); return `#${k.getHexString()}` }
@@ -59,14 +66,14 @@ function lid(outline: [number, number][], rooms: [number, number][][], y: number
 }
 
 export function House() {
-  const pictures = useLoader(TextureLoader, lightFiles)
+  firstLight(useLoader(TextureLoader, lightFiles('day')) as Texture[])
   const plan = useStore((s) => s.plan), sure = useStore((s) => s.sure)
   const names = finishNames, finishes = useFinishes()
   const parts = useMemo(() => LAYERS.flatMap((layer) => [undefined, ...names].filter((n) => model.faces.some((f) => f.layer === layer && f.finish === n)).map((finish) => ({ key: `${layer}-${finish}`, layer, finish, ...geometry(layer, finish) }))), []) // eslint-disable-line
   const cuts = useMemo(() => ({ ground: cutTop('ground'), first: cutTop('first') }), [])
   const nextDoor = useMemo(() => { const b = house.blocks.find((q) => q.id === 'next-door')!; return lid(b.outline, [], b.y1 + 0.02) }, [])
-  const material = useMemo(() => plaster(pictures), [pictures])
-  const made = useMemo(() => Object.fromEntries(names.filter((n) => !house.finishes[n].glass).map((n) => [n, plaster(pictures, { finish: finishes[n] })])), [pictures]) // eslint-disable-line
+  const material = useMemo(() => plaster({ shines: true }), [])
+  const made = useMemo(() => Object.fromEntries(names.filter((n) => !house.finishes[n].glass).map((n) => [n, plaster({ finish: finishes[n] })])), []) // eslint-disable-line
   Object.values(made).forEach((m) => { m.uniforms.bare.value = sure ? 1 : 0 })
   const walls = useRef<Group>(null)
   useEffect(() => {
@@ -83,6 +90,7 @@ export function House() {
   return (
     <group ref={walls}>
       {parts.map((p) => <mesh key={p.key} name={p.key} geometry={p.g} material={p.finish ? made[p.finish] : material} visible={show(p.layer)} />)}
+      <Mirrors />
       {plan && <mesh geometry={cuts[plan]}><meshBasicMaterial color="#4a4640" /></mesh>}
       {plan && <mesh geometry={nextDoor}><meshBasicMaterial color="#a39d92" /></mesh>}
     </group>

@@ -1,5 +1,5 @@
 import type { Block, Home, Leaf, Opening, P2, Room, Sure } from '../../home/types'
-import { arched, glazed, halfGlazed, oneOver, sixPanel } from '../../home/joinery'
+import { arched, glazed, halfGlazed, oneOver } from '../../home/joinery'
 import measured from '../../../tools/measure/cameras.json'
 
 /**
@@ -33,12 +33,16 @@ const rect = (x0: number, z0: number, x1: number, z1: number): P2[] => [[x0, z0]
 const STAIR = { x: 0.79, start: 5.11, going: 0.19, turn: 3.4, back: 2.53, edge: 1.17 }
 const WELL_FRONT = 4.67
 
+// --- colours, as Patrick remembers them ---------------------------------------
+const CREAM = '#f3e7cb', ORANGE = '#e0914c', NAVY_STRIPE = 'lilies', NAVY_FLORAL = 'bouquets'
+const BED2 = { blue: '#2446ad', lime: '#93d32f' }
+
 const rooms: Room[] = [
   // Ground floor
   { id: 'porch', name: 'Porch', level: 'ground', outline: rect(1.16, 6.42, HALL_R, WING), skirting: true },
   { id: 'hall-cupboard', name: 'Hall cupboard', level: 'ground', outline: rect(0, 6.42, 1.06, WING) },
   {
-    id: 'hall', name: 'Hall', level: 'ground', skirting: true, pictureRail: 1.98,
+    id: 'hall', name: 'Hall', level: 'ground', skirting: true, pictureRail: 1.98, carpet: 'pile', paint: { colour: ORANGE },
     outline: [[0.9, 2.86], [HALL_R, 2.86], [HALL_R, 6.3], [0, 6.3], [0, STAIR.turn], [0.9, STAIR.turn]],
     ceilingOutline: [[STAIR.edge, 2.86], [HALL_R, 2.86], [HALL_R, 6.3], [0, 6.3], [0, WELL_FRONT], [STAIR.edge, WELL_FRONT]],
     walls: [
@@ -63,32 +67,39 @@ const rooms: Room[] = [
     ],
   },
   { id: 'kitchen', name: 'Kitchen', level: 'ground', skirting: true, outline: [[0, 0], [HALL_R, 0], [HALL_R, 2.75], [0.9, 2.75], [0.9, 2.41], [0, 2.41]] },
-  { id: 'pantry', name: 'Cupboard under the stairs', level: 'ground', outline: rect(0, 2.51, STAIR.x, 3.29), ceiling: 1.65, sure: 'guess' },
   {
-    id: 'dining', name: 'Dining room', level: 'ground', skirting: true, carpet: 'fleur',
+    id: 'dining', name: 'Dining room', level: 'ground', skirting: true, carpet: 'fleur', paint: { colour: CREAM },
     outline: [[ROOM_L, 0], [PARTY, 0], [PARTY, 1.04], [5.61, 1.04], [5.61, 2.71], [PARTY, 2.71], [PARTY, 3.75], [ROOM_L, 3.75]],
   },
   {
-    id: 'living', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur',
+    id: 'living', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur', paint: { colour: CREAM },
+    // Patrick: both alcoves navy with thin white stripes, the chimney breast more floral. The photo of the front alcove has trails of lilies between its stripes
+    coats: [
+      { from: [PARTY, 3.87], to: [PARTY, 4.8], finish: NAVY_STRIPE }, { from: [PARTY, 4.8], to: [5.56, 4.8], finish: NAVY_STRIPE },
+      { from: [5.56, 4.8], to: [5.56, 6.08], finish: NAVY_FLORAL },
+      { from: [5.56, 6.08], to: [PARTY, 6.08], finish: NAVY_STRIPE }, { from: [PARTY, 6.08], to: [PARTY, FRONT], finish: NAVY_STRIPE },
+    ],
     outline: [[ROOM_L, 3.87], [PARTY, 3.87], [PARTY, 4.8], [5.56, 4.8], [5.56, 6.08], [PARTY, 6.08], [PARTY, FRONT], [ROOM_L, FRONT]],
   },
-  { id: 'bay', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur', ceiling: 2.04, sure: 'photo', outline: [[3.35, FRONT], [4.97, FRONT], [4.5, 7.44], [3.82, 7.44]] },
+  { id: 'bay', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur', paint: { colour: CREAM }, ceiling: 2.04, sure: 'photo', outline: [[3.35, FRONT], [4.97, FRONT], [4.5, 7.44], [3.82, 7.44]] },
 
   // First floor
   {
-    id: 'landing', name: 'Landing', level: 'first', skirting: true, pictureRail: 1.92, slopes: [{ side: 'left', line: 0 }],
+    id: 'landing', name: 'Landing', level: 'first', skirting: true, pictureRail: 1.92, carpet: 'pile', paint: { colour: ORANGE, sure: 'guess', note: 'Orange with cream carpet, carried on up from the hall. Was it?' }, slopes: [{ side: 'left', line: 0 }],
     outline: [[1.29, 1.62], [HALL_R, 1.62], [HALL_R, WELL_FRONT], [0, WELL_FRONT], [0, STAIR.back], [1.29, STAIR.back]],
     floorOutline: [[1.29, 1.62], [HALL_R, 1.62], [HALL_R, WELL_FRONT], [STAIR.edge, WELL_FRONT], [STAIR.edge, STAIR.back], [1.29, STAIR.back]],
     void: { x: [0, STAIR.edge], z: [STAIR.back, WELL_FRONT] },
   },
   { id: 'bathroom', name: 'Bathroom', level: 'first', outline: rect(0, 0, HALL_R, 1.5), slopes: [{ side: 'left', line: 0 }, { side: 'back', line: 0 }] },
   { id: 'toilet', name: 'Toilet', level: 'first', outline: rect(0, 1.62, 1.18, 2.41), slopes: [{ side: 'left', line: 0 }] },
-  { id: 'bedroom-1', name: 'Bedroom 1', level: 'first', skirting: true, pictureRail: 1.92, outline: rect(ROOM_L, 0, PARTY_UP, 3.75), slopes: [{ side: 'back', line: 0 }] },
+  { id: 'bedroom-1', name: 'Bedroom 1', level: 'first', skirting: true, pictureRail: 1.92, paint: { colour: '#b7b9bd' },
+    coats: [{ from: [ROOM_L, 3.75], to: [PARTY_UP, 3.75], finish: 'ditsy', sure: 'guess', note: 'Grey, with white wallpaper with tiny pink flowers. Which walls had the paper? It is on the one opposite the window.' }],
+    outline: rect(ROOM_L, 0, PARTY_UP, 3.75), slopes: [{ side: 'back', line: 0 }] },
   {
-    id: 'bedroom-2', name: 'Bedroom 2', level: 'first', skirting: true, pictureRail: 1.92, slopes: [{ side: 'front', line: FRONT }],
+    id: 'bedroom-2', name: 'Bedroom 2', level: 'first', skirting: true, pictureRail: 1.92, paint: { colour: BED2.blue, trim: BED2.lime, rail: BED2.blue }, slopes: [{ side: 'front', line: FRONT }],
     outline: [[ROOM_L, 3.87], [PARTY_UP, 3.87], [PARTY_UP, 4.8], [5.56, 4.8], [5.56, 6.08], [PARTY_UP, 6.08], [PARTY_UP, FRONT], [ROOM_L, FRONT]],
   },
-  { id: 'bedroom-3', name: 'Bedroom 3', level: 'first', skirting: true, pictureRail: 1.92, outline: rect(0, 4.8, HALL_R, WING), slopes: [{ side: 'left', line: 0 }], sure: 'photo', note: 'The plan draws the front flush upstairs and gives 2.27 m deep. The photos show the gable wing steps forward on both floors, so it is 2.62 m here.' },
+  { id: 'bedroom-3', name: 'Bedroom 3', level: 'first', skirting: true, pictureRail: 1.92, paint: { colour: '#efa9bb', above: { colour: '#f6f4ef' } }, outline: rect(0, 4.8, HALL_R, WING), slopes: [{ side: 'left', line: 0 }], sure: 'photo', note: 'The plan draws the front flush upstairs and gives 2.27 m deep. The photos show the gable wing steps forward on both floors, so it is 2.62 m here.' },
 ]
 
 /**
@@ -98,7 +109,6 @@ const rooms: Room[] = [
 const BRASS = '#b08d3e', UPVC = '#eff1f0'
 const DOWN: Leaf = { ...glazed('etched'), finish: 'pine', handle: { kind: 'lever', y: 0.42, colour: BRASS } }
 const up = (n: 2 | 3): Leaf => ({ ...oneOver(n), finish: 'pine', handle: { kind: 'lever', y: 0.555, colour: BRASS } })
-const BED1: Leaf = { ...sixPanel, finish: 'pine', handle: { kind: 'lever', y: 0.52, colour: BRASS } }
 const CUPBOARD: Leaf = { ...oneOver(2), finish: 'pine', handle: { kind: 'knob', y: 0.5, colour: '#4a3a22' } }
 
 // --- doors and windows -----------------------------------------------------
@@ -121,11 +131,11 @@ const openings: Opening[] = [
   across('hall-cupboard-window', 'window', 'ground', [0.2, 0.7], [WING, WING + OUT], [1.46, 2.0], { sure: 'photo', openers: [0], ledge: true }),
   along('hall-dining-door', 'door', 'ground', [ROOM_L, HALL_R], [2.96, 3.71], [0, DOOR], { sure: 'photo', name: 'dining room door', leaf: DOWN, hinge: 0, open: 100, note: 'The plan opens this into the hall. In the tour it sits flush on the dining room side, so it opens that way.' }),
   across('kitchen-door', 'door', 'ground', [0.91, 1.65], [2.75, 2.86], [0, DOOR], { sure: 'photo', name: 'kitchen door', leaf: DOWN, hinge: 1, open: 90 }),
-  across('pantry-door', 'door', 'ground', [0.12, 0.7], [2.41, 2.51], [0, 1.64], { sure: 'guess', name: 'cupboard under the stairs', leaf: { ...oneOver(1), finish: 'pine', handle: { kind: 'knob', y: 0.53, colour: '#26241f' } }, hinge: 1, open: 98, shut: true, note: 'It looks almost full height in the tour, but the stairs are right above it.' }),
   along('side-door', 'door', 'ground', [0, -OUT], [1.3, 2.1], [0, 2.0], { sure: 'photo', name: 'side door', leaf: { ...halfGlazed('rippled'), colour: UPVC, handle: { kind: 'lever', y: 0.5, colour: '#c9a95a' } }, hinge: 0, open: 88, shut: true, outside: true }),
   across('kitchen-window', 'window', 'ground', [0.63, 1.62], [0, -OUT], [1.02, 1.99], { sure: 'photo', uprights: [0.5], openers: [0], ledge: true, hood: 'dash' }),
   across('dining-window', 'window', 'ground', [3.36, 4.94], [0, -OUT], [0.7, 2.04], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true, hood: 'dash' }),
-  across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', carpet: 'fleur', note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
+  across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', carpet: 'fleur', lining: { finish: 'darkwood' }, note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
+  along('hatch', 'arch', 'ground', [ROOM_L, HALL_R], [0.13, 0.66], [0.91, 1.22], { sure: 'photo', note: 'Blocked up in the tour, but its frame is still there on the dining room side.' }),
   across('bay', 'arch', 'ground', [3.35, 4.97], [FRONT, FRONT], [0, 2.04], { sure: 'photo' }),
   { id: 'bay-left', kind: 'window', level: 'ground', near: [[3.4, 7.0736], [3.77, 7.3964]], far: [[3.29, 7.2797], [3.6694, 7.5385]], y: [0.66, 2.0], sure: 'photo' },
   { id: 'bay-middle', kind: 'window', openers: [0], level: 'ground', near: [[3.87, 7.44], [4.45, 7.44]], far: [[3.87, 7.6], [4.45, 7.6]], y: [0.66, 2.0], sure: 'photo' },
@@ -133,14 +143,14 @@ const openings: Opening[] = [
 
   across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', name: 'bathroom door', leaf: up(2), hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
   along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', name: 'toilet door', leaf: up(2), hinge: 0, open: 88 }),
-  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', leaf: BED1, hinge: 1, open: 172 }),
+  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', leaf: up(3), hinge: 1, open: 172 }),
   along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', leaf: up(3), hinge: 1, open: 172 }),
   across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', name: 'Bedroom 3 door', leaf: up(3), hinge: 1, open: 88 }),
   along('bathroom-window', 'window', 'first', [0, -OUT], [0.74, 1.28], [1.05, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
   along('toilet-window', 'window', 'first', [0, -OUT], [1.75, 2.17], [1.15, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
   along('stair-window', 'window', 'first', [0, -OUT], [2.68, 3.34], [0.16, 1.29], { sure: 'photo', openers: [0], ledge: true, hood: 'dash', note: 'The plan puts this 65 cm nearer the street. In the photos it is right in the corner, over the turn of the stairs.' }),
   across('bedroom-1-window', 'window', 'first', [3.36, 4.94], [0, -OUT], [0.74, 1.95], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true }),
-  across('bedroom-2-window', 'window', 'first', [3.44, 5.04], [FRONT, FRONT + 0.21], [0.65, 1.92], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true }),
+  across('bedroom-2-window', 'window', 'first', [3.44, 5.04], [FRONT, FRONT + 0.21], [0.65, 1.92], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true, lining: { colour: BED2.lime } }),
   across('bedroom-3-window', 'window', 'first', [0.53, 1.57], [WING, WING + OUT], [0.67, 1.87], { sure: 'photo', openers: [0], ledge: true, hood: 'dash', note: 'One big pane in the 2008 street picture. The top opener came later.' }),
 ]
 
@@ -154,6 +164,8 @@ const blocks: Block[] = [
   // Cupboards built into the house
   block('wardrobes', 'built-in', 'first', rect(5.46, 0, PARTY_UP, 3.75), F0, F0 + 2.3, 'photo', { note: 'There in 2001 too.' }),
   block('bathroom-cupboard', 'built-in', 'first', rect(1.58, 0, HALL_R, 0.6), F0, F0 + 2.05, 'photo'),
+  // The gable's roof comes down into this corner of bedroom 3
+  block('boxed-corner', 'structure', 'first', rect(1.87, 6.7, HALL_R, WING), 5.09, F1, 'guess', { tone: 'ceiling' }),
   // Fittings drawn on the plan, as plain blocks
   block('worktop-side', 'fitting', 'ground', rect(0, 0, 0.6, 0.6), G0, 0.91, 'plan'),
   block('worktop-sink', 'fitting', 'ground', rect(0.6, 0, 1.66, 0.6), G0, 0.91, 'plan'),
@@ -174,10 +186,13 @@ const blocks: Block[] = [
   block('corner-unit', 'fitting', 'ground', [[5.47, 6.13], [5.2, 6.6], [5.14, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], G0, 0.36, 'photo', { finish: 'gritstone', hollows: [{ from: [5.47, 6.13], to: [5.2, 6.6], in: [{ s: [0.07, 0.46], y: [0.1, 0.29], deep: 0.02, finish: 'slab' }] }] }),
   block('corner-unit-top', 'fitting', 'ground', [[5.45, 6.13], [5.17, 6.59], [5.11, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], 0.36, 0.4, 'photo', { finish: 'slab' }),
   block('back-surround', 'fitting', 'ground', rect(5.45, 1.02, 5.61, 2.74), G0, 0.87, 'photo', { finish: 'gritstone', hollows: [{ from: [5.45, 1.02], to: [5.45, 2.74], in: [
-    { s: [0.12, 0.3], y: [0.44, 0.66], rise: 0.03, deep: 0.1 }, { s: [0.41, 1.34], y: [0.045, 0.79], deep: 0.06, finish: 'slab' }, { s: [1.42, 1.6], y: [0.44, 0.66], rise: 0.03, deep: 0.1 },
+    { s: [0.12, 0.3], y: [0.44, 0.66], rise: 0.03, deep: 0.1 }, { s: [0.41, 1.34], y: [0.045, 0.79], deep: 0.06, finish: 'crazy' }, { s: [1.42, 1.6], y: [0.44, 0.66], rise: 0.03, deep: 0.1 },
   ] }] }),
   block('back-shelf', 'fitting', 'ground', rect(5.4, 0.98, 5.61, 2.79), 0.87, 0.91, 'photo', { finish: 'slab' }),
-  block('back-hearth', 'fitting', 'ground', [[5.45, 1.2], [5.19, 1.25], [5.19, 2.5], [5.45, 2.55]], G0, 0.045, 'photo', { finish: 'slab' }),
+  block('back-hearth', 'fitting', 'ground', [[5.45, 1.2], [5.19, 1.25], [5.19, 2.5], [5.45, 2.55]], G0, 0.045, 'photo', { finish: 'crazy' }),
+  // The pine cupboard in the alcove, its back to the opening
+  block('cabinet', 'fitting', 'ground', rect(5.46, 3.29, 6.06, 3.735), G0, 0.7, 'photo', { colour: '#4f2a26' }),
+  block('cabinet-top', 'fitting', 'ground', rect(5.445, 3.265, 6.07, 3.74), 0.7, 0.72, 'photo', { colour: '#5a3029' }),
   // Outside
   block('front-step-top', 'outside', 'out', rect(1.12, 7.64, 2.41, 8.35), LAND, -0.07, 'photo', { finish: 'flag', step: true }),
   block('front-step', 'outside', 'out', rect(0.8, 7.64, 1.12, 8.35), LAND, -0.2, 'photo', { finish: 'flag', step: true }),
@@ -312,6 +327,24 @@ const pipes: Home['pipes'] = [
   ...Array.from({ length: 8 }, (_, i) => ({ from: [2.95 + i * 0.44, 4.72, Fr - 0.02] as [number, number, number], to: [2.95 + i * 0.44, 4.92, 7.24] as [number, number, number], size: [0.05, 0.1] as [number, number], colour: '#6b645a', layer: 'roof' as const })),
 ]
 
+// --- lights ---------------------------------------------------------------------
+const ceilings: [id: string, x: number, z: number, up: boolean, power: number][] = [
+  ['porch', 1.66, 6.92, false, 0.45], ['hall', 1.5, 4.5, false, 0.85], ['kitchen', 1.15, 1.4, false, 1], ['dining', 3.95, 1.87, false, 1.1], ['living', 3.95, 5.45, false, 1.1],
+  ['landing', 1.75, 3.1, true, 0.8], ['bathroom', 1.0, 0.95, true, 0.7], ['toilet', 0.66, 2.02, true, 0.4], ['bedroom-1', 3.85, 1.87, true, 1], ['bedroom-2', 3.95, 5.4, true, 1], ['bedroom-3', 1.1, 6.05, true, 0.8],
+]
+const WARM = [1.18, 0.74, 0.37], STREET: P2 = [-6.7, 15.75]
+const pendants: Home['things'] = ceilings.map(([id, x, z, up], i) => ({ id: `light-${id}`, kind: 'pendant', layer: up ? 'first' : 'ground', at: [x, z], y: up ? F1 : G1, yaw: 0, sure: 'guess', note: i ? undefined : 'A plain shade in the middle of every room. What were they really?' }))
+const lamps: Home['lamps'] = [
+  ...ceilings.map(([id, x, z, up, power]): Home['lamps'][number] => ({ id, at: [x, (up ? F1 : G1) - 0.36, z], size: 0.12, light: [WARM[0] * power, WARM[1] * power, WARM[2] * power] })),
+  { id: 'fire', at: [5.24, 0.3, 1.895], size: 0.1, light: [0.42, 0.13, 0.03], facing: [-1, 0, 0], always: true },
+  // An orange street lamp, as they all were
+  { id: 'street', at: [STREET[0] + 0.55, 4.62, STREET[1] - 0.55], size: 0.15, light: [11, 5.2, 1.0] },
+]
+pipes.push({ from: [STREET[0], LAND, STREET[1]], to: [STREET[0], 4.7, STREET[1]], size: [0.11, 0.11], colour: '#6d716f', layer: 'out' }, { from: [STREET[0], 4.7, STREET[1]], to: [STREET[0] + 0.4, 4.86, STREET[1] - 0.4], size: [0.07, 0.07], colour: '#6d716f', layer: 'out' })
+blocks.push(block('street-lamp', 'outside', 'out', [[STREET[0] + 0.3, STREET[1] - 0.45], [STREET[0] + 0.45, STREET[1] - 0.3], [STREET[0] + 0.85, STREET[1] - 0.7], [STREET[0] + 0.7, STREET[1] - 0.85]], 4.74, 4.88, 'guess', { colour: '#8a8d88', lit: ['#ff9a3a', 0.95], soft: true, note: 'There is one near the drive in an old street picture. Exactly where?' }))
+// Somebody's in next door
+for (const b of blocks) if (/^next-(bay-glass|bed-3-glass)/.test(b.id)) b.lit = ['#f0b264', 0.62]
+
 export const house: Home = {
   id: 'bull-royd-avenue',
   name: 'Bull Royd Avenue',
@@ -323,8 +356,24 @@ export const house: Home = {
   rooms,
   openings,
   blocks,
-  stairs: { risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
-  things: [{ id: 'television', kind: 'tv-1990s', layer: 'ground', at: [5.63, 6.58], y: 0.4, yaw: -124, sure: 'guess', note: 'A 21-inch black set. What was yours like?' }],
+  stairs: { carpet: 'pile', paint: { colour: ORANGE }, risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
+  lamps,
+  things: [
+    ...pendants,
+    { id: 'television', kind: 'tv-1990s', layer: 'ground', at: [5.63, 6.58], y: 0.4, yaw: -124, sure: 'guess', note: 'A 21-inch black set. What was yours like?' },
+    { id: 'fire', kind: 'gas-fire', layer: 'ground', at: [5.51, 1.895], y: 0.045, yaw: -90, sure: 'photo' },
+    { id: 'speaker', kind: 'speaker', layer: 'ground', at: [5.68, 4.12], y: 0.4, yaw: -118, sure: 'photo' },
+    { id: 'tapes', kind: 'tapes', layer: 'ground', at: [5.53, 4.2], y: 0.4, yaw: -112, sure: 'photo' },
+    { id: 'cabinet-front', kind: 'cabinet-front', layer: 'ground', at: [5.76, 3.29], y: 0, yaw: 180, size: [0.6, 0.7], sure: 'photo' },
+    // The same paper as the living room's chimney breast, in a frame fixed to the wall
+    { id: 'panel', kind: 'framed', layer: 'ground', at: [5.61, 1.875], y: 1.06, yaw: -90, size: [1.42, 1.02], colour: '#efe3c8', finish: NAVY_FLORAL, sure: 'photo' },
+    { id: 'mirror', kind: 'mirror', layer: 'ground', at: [5.56, 5.44], y: 1.08, yaw: -90, size: [1.1, 0.86], finish: 'chestnut', sure: 'guess', note: 'Chestnut, like a picture frame. The size and height are guesses.' },
+    { id: 'picture', kind: 'framed', layer: 'ground', at: [6.08, 3.2], y: 1.43, yaw: -90, size: [0.52, 0.42], colour: '#5a3324', sure: 'photo', note: 'Only its bottom edge is in the photo.' },
+    { id: 'spider-plant', kind: 'spider-plant', layer: 'ground', at: [5.51, 2.6], y: 0.91, yaw: 0, sure: 'photo' },
+    { id: 'pot-plant', kind: 'pot-plant', layer: 'ground', at: [5.5, 1.98], y: 0.91, yaw: 0, sure: 'photo' },
+    { id: 'dish', kind: 'dish', layer: 'ground', at: [5.5, 2.24], y: 0.91, yaw: 0, sure: 'photo' },
+    { id: 'bedroom-2-radiator', kind: 'radiator', layer: 'first', at: [4.18, FRONT], y: F0, yaw: 180, size: [1.4, 0.46], colour: BED2.lime, sure: 'photo' },
+  ],
   finishes: {
     fleur: { file: 'carpet.webp', size: [0.34, 0.3315], average: '#4b413c' },
     gritstone: { file: 'gritstone.webp', size: [1.32, 0.88], average: '#a9957c' },
@@ -345,6 +394,13 @@ export const house: Home = {
     vine: { file: 'glass-vine.webp', size: [1, 1], average: '#c8d0c4', fit: true, glass: true },
     vineLow: { file: 'glass-vine-low.webp', size: [1, 1], average: '#c8d0c4', fit: true, glass: true },
     rippled: { file: 'glass-rippled.webp', size: [1, 1], average: '#e0e6e6', fit: true, glass: true },
+    lilies: { file: 'lilies.webp', size: [0.52, 0.52], average: '#3c3f4b' },
+    bouquets: { file: 'bouquets.webp', size: [0.52, 0.52], average: '#5e5d5e' },
+    ditsy: { file: 'ditsy.webp', size: [0.26, 0.26], average: '#f2ede7' },
+    pile: { file: 'pile.webp', size: [0.6, 0.6], average: '#d8cab3' },
+    crazy: { file: 'crazypaving.webp', size: [1.25, 1.25], average: '#7f6e61' },
+    darkwood: { file: 'darkwood.webp', size: [0.2, 0.9], average: '#674b39' },
+    chestnut: { file: 'chestnut.webp', size: [0.4, 0.4], average: '#7b4226' },
     crt: { file: 'crt.webp', size: [1, 1], average: '#2c2e2b', fit: true },
   },
   heights: [

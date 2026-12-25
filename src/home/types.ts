@@ -30,6 +30,9 @@ export interface Level {
 /** A stretch of wall, for the few places a room isn't simply floor to ceiling all round. */
 export interface WallRun { from: P2; to: P2; y0: number; y1: number; /** No picture rail here. */ plain?: boolean }
 
+/** What's on a wall: paint, or a finish such as wallpaper. */
+export interface Coat { colour?: string; finish?: string }
+
 export interface Room extends Partial<Known> {
   id: string
   name: string
@@ -48,6 +51,10 @@ export interface Room extends Partial<Known> {
   /** The floor's finish (Home.finishes). */
   carpet?: string
   pictureRail?: number
+  /** Every wall; `above` is over the picture rail, `trim` the skirting and frames, `rail` the picture rail. */
+  paint?: Coat & Partial<Known> & { above?: Coat; trim?: string; rail?: string }
+  /** Walls that are different from the rest, by their two ends. */
+  coats?: (Coat & Partial<Known> & { from: P2; to: P2 })[]
   /** No skirting along here: there's no floor. */
   void?: { x: [number, number]; z: [number, number] }
 }
@@ -84,6 +91,8 @@ export interface Opening extends Known {
   frosted?: boolean
   /** A ledge outside, and a hood over the top. */
   ledge?: boolean
+  /** What the thickness of the wall is lined with. */
+  lining?: Coat
   hood?: string
   /** What's on the floor in the opening. */
   carpet?: string
@@ -103,10 +112,23 @@ export interface Opening extends Known {
 export interface Hollow { s: [number, number]; y: [number, number]; deep: number; rise?: number; finish?: string; tone?: Tone }
 
 /** A thing that stands in the house (src/home/things.ts knows how to make each kind). */
-export interface Thing extends Known { id: string; kind: 'tv-1990s'; layer: Block['layer']; at: P2; y: number; /** Degrees; 0 faces the street. */ yaw: number }
+export interface Thing extends Known {
+  id: string
+  kind: 'tv-1990s' | 'gas-fire' | 'speaker' | 'tapes' | 'cabinet-front' | 'framed' | 'mirror' | 'spider-plant' | 'pot-plant' | 'dish' | 'radiator' | 'pendant'
+  layer: Block['layer']
+  at: P2
+  y: number
+  /** Degrees; 0 faces the street. */
+  yaw: number
+  size?: [number, number]
+  colour?: string
+  finish?: string
+}
 
 /** A plain solid: a footprint and two heights. */
 export interface Block extends Known {
+  /** Glows when the lamps are on: colour and strength. */
+  lit?: [string, number]
   id: string
   /** What it's part of: 'built-in' (cupboards), 'fitting' (bath, worktops), 'outside'… */
   kind: 'built-in' | 'fitting' | 'structure' | 'outside'
@@ -129,6 +151,9 @@ export interface Block extends Known {
 }
 
 export interface Stairs extends Known {
+  /** The carpet, and the wall underneath. */
+  carpet?: string
+  paint?: Coat
   risers: number
   going: number
   /** The straight flight: from here (its bottom step's edge), going −z, between these x. */
@@ -159,6 +184,8 @@ export interface Home {
   things: Thing[]
   finishes: Record<string, Finish>
   stairs: Stairs
+  /** Everything that gives light besides the sky. `light` is red, green, blue at one metre. */
+  lamps: { id: string; at: [number, number, number]; size: number; light: [number, number, number]; facing?: [number, number, number]; /** On by day too. */ always?: boolean }[]
   heights: Height[]
   /** Where two rooms want the same bit of space (stairs over a ceiling). Light this room as if nothing were there. */
   overlaps: { room: string; x: [number, number]; y: [number, number]; z: [number, number] }[]

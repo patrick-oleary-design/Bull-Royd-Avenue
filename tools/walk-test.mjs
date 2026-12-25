@@ -93,9 +93,10 @@ tour('out, and round the side to the back garden', [[1.5, 5.9], [1.66, 6.6], [1.
 }
 // Three heights
 for (const h of house.heights) { walk.grow = eyeOf(h.metres); standAt(4, IN, 5, 0); wait(3); say(Math.abs(walk.eye - eyeOf(h.metres)) < 0.01, `${h.year}, ${h.label}: eyes at ${walk.eye.toFixed(2)} m`) }
-standAt(0.4, IN, 1.9, 0); say(go(0.4, 2.9) && walk.eye < 1.6, `ducking under the stairs (eyes at ${walk.eye.toFixed(2)} m)`)
 // Things you mustn't be able to do
 const blocked = (name, from, to, up) => { standAt(from[0], floorAt(from[0], from[1], up + 0.1), from[1], 0); say(!go(...to, 0.12), name) }
+blocked('no way under the stairs any more', [0.4, 1.9], [0.4, 2.9], IN)
+blocked('can’t climb through the hatch', [2.7, 0.4], [2.0, 0.4], IN)
 blocked('can’t walk through the front wall', [3, 9], [3, 6], OUT)
 blocked('can’t walk through the bay window', [4.15, 7.1], [4.15, 9], IN)
 blocked('can’t step off the landing', [1.6, 4.0], [0.6, 4.0], UP)

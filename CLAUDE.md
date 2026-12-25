@@ -20,10 +20,13 @@ Patrick's childhood home, rebuilt as a first-person walk in the browser. He'll a
 - What things are made of is a `finish` (`house.finishes`); textures come from `tools/textures`. Furniture any house could have goes in `src/home/things.ts`.
 - Usable things are wrapped in `<Interactable>`, as in 28B. Doors move in `src/world/hinges.ts`.
 - Don't name two files the same but for capitals: macOS can't tell them apart.
+- Wall colours and papers are `paint` and `coats` on a room. Times of day are in `src/home/times.ts`; lamps are `house.lamps`.
 - Light is baked: `npm run bake` after any change to the geometry, or to a finish's average colour. If you forget, the page notices and falls back to flat light.
 - Before saying it works: `npm run build`, `npm run test:walk`, and look at it (`tools/look.mjs`).
 
 ## Privacy
+
+A core pillar: read `docs/PRIVACY.md`. Take facts from personal photos, never people or pixels; delete working copies as soon as they've been read; say so plainly if something can't be deleted.
 
 The repository is public, someone else lives there now, and it will hold family memories. Don't commit reference photos, videos, or anything personal without asking.
 

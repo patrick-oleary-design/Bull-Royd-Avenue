@@ -40,6 +40,8 @@ p { margin: 0; }
 .prompt kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 6px; background: var(--ink); color: var(--paper); font: inherit; font-size: 14px; }
 .heights { position: fixed; right: 24px; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
 .heights button { padding: 6px 14px; line-height: 1.2; font-size: 14px; }
+.clock { position: fixed; right: 24px; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 52px); display: flex; gap: 8px; }
+.clock button { padding: 6px 14px; line-height: 1.2; font-size: 14px; }
 .heights b { font-weight: 600; }
 .heights span { opacity: 0.75; }
 .start .heights { position: static; margin-top: 20px; }
@@ -50,6 +52,9 @@ p { margin: 0; }
   .heights:not(.start .heights) { right: 16px; gap: 6px; }
   .heights:not(.start .heights) button { padding: 6px 10px; }
   .heights:not(.start .heights) button b { display: block; }
+  .clock { right: 16px; gap: 6px; bottom: calc(max(24px, env(safe-area-inset-bottom)) + 56px); }
+  .clock button { padding: 6px 10px; }
+  .clock .wide { display: none; }
   .tools { left: 16px; right: 16px; top: max(16px, env(safe-area-inset-top)); }
   .tools button { flex: 1; padding: 0 8px; font-size: 14px; }
   .room { left: 16px; top: calc(max(16px, env(safe-area-inset-top)) + 56px); }

@@ -51,17 +51,24 @@ Measured from the two living room photos, the same way as the heights: each corn
 - The outside was pebble-dashed, with a simple lawn and drive, as in the older street pictures
 - The doors were the ones in the tour, but varnished pine. Downstairs ones had patterned frosted glass. The front and side doors were the same as now
 
+- No cupboard under the stairs, off the kitchen. It's gone, and that wall is solid
+- There was a hatch between the kitchen and the dining room. In the tour its frame is still there: about 60 × 40 cm, 9 cm from the back corner, bottom at 84 cm, just above the worktop
+- All the inside doors matched, so Bedroom 1's six-panel one is newer
+- Colours: living and dining rooms cream; both living room alcoves navy with thin white stripes, its chimney breast a navy floral with a big chestnut-framed mirror; the dining room chimney breast a framed panel of the same floral. Hall orange, cream carpet. Bedroom 1 grey, white paper with tiny pink flowers. Bedroom 2 (Patrick's) royal blue, with lime green skirting, frames and radiator. Bedroom 3 pink, white ceiling and frieze. All ceilings white
+- The dining room hearth and fire back were crazy paving, in slightly darker colours than the picture he sent
+- From the family photo: the gas fire, the speaker, the pine cupboard, the plants, the dark wood lining of the opening, a picture in the alcove
+
 ## Still to ask
 
-1. The cupboard under the stairs, off the kitchen: was it there? Its door looks old in the tour, so it's in for now
-2. What was in the two fireplaces? They're blank stone. The marble, the brass fire and the blocked-up front look later
-3. Did the stone at the back look like the front?
-4. The television: how big, what make, black or wood-effect? Video recorder in the opening of the low unit?
-5. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
-6. Was there a loft hatch, and where?
-7. Which bedroom was yours?
-8. Were the door frames, skirting and stairs pine too, or painted white?
-9. Bedroom 1's door has six panels in the tour and looks newer than the rest. Was it like the others?
+1. Skirting board colours, room by room (he's going to send them)
+2. The landing: orange too? Which walls of Bedroom 1 had the paper?
+3. Did the hatch have doors?
+4. What was in the living room fireplace?
+5. The mirror and the framed panel: how high, how big?
+6. The lights: what were the shades like, and did any room have wall lights?
+7. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
+8. The kitchen, bathroom, toilet and porch: colours, floors
+9. Was there a loft hatch, and where?
 
 ## What would help most
 

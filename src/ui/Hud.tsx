@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TIMES } from '../home/times'
 import { interactables } from '../interactions/registry'
 import { hold } from '../player/mouse'
 import { floorAt, standAt } from '../player/walk'
@@ -11,10 +12,11 @@ const touch = matchMedia('(pointer: coarse)').matches
 /** Things to check, straight from the house file: every guess that has a note. */
 const guesses = [
   ...house.rooms.filter((r) => r.sure === 'guess').map((r) => ({ id: r.id, name: r.name, note: r.note ?? 'Height guessed from the stairs above it.' })),
+  ...house.rooms.flatMap((r) => [r.paint, ...(r.coats ?? [])].filter((c) => c?.sure === 'guess' && c.note).map((c, i) => ({ id: `${r.id}-colour-${i}`, name: `${r.name} walls`, note: c!.note! }))),
   ...[...house.openings, ...house.blocks, ...house.things].filter((b) => b.sure === 'guess' && b.note).map((b) => ({ id: b.id, name: NAMES(b.id), note: b.note! })),
 ]
 function NAMES(id: string) {
-  return ({ 'pantry-door': 'The cupboard’s door', 'side-step': 'Side door step', television: 'Television' } as Record<string, string>)[id] ?? id
+  return ({ 'side-step': 'Side door step', television: 'Television', mirror: 'Mirror', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling' } as Record<string, string>)[id] ?? id
 }
 
 /** How tall you are, by year. */
@@ -23,6 +25,16 @@ function Heights() {
   return (
     <div className="heights" role="group" aria-label="How tall you are">
       {house.heights.map((h) => <button key={h.id} aria-pressed={height === h.id} onClick={() => set({ height: h.id })}><b>{h.year}</b> <span>{h.label}</span></button>)}
+    </div>
+  )
+}
+
+/** What time of day it is. */
+function Clock() {
+  const time = useStore((s) => s.time), set = useStore((s) => s.set)
+  return (
+    <div className="clock" role="group" aria-label="Time of day">
+      {TIMES.map((t) => <button key={t.id} aria-pressed={time === t.id} onClick={() => set({ time: t.id })}>{t.name.split(' ')[0]}<span className="wide">{t.name.replace(/^\S+/, '')}</span></button>)}
     </div>
   )
 }
@@ -36,6 +48,7 @@ export function Hud() {
       const s = useStore.getState()
       if (!s.started) { if (e.code === 'Enter') { e.preventDefault(); hold(); set({ started: true }) } return }
       if (e.code === 'KeyM' && !e.repeat) { if (s.plan) hold(); set({ plan: s.plan ? false : 'ground' }) }
+      if (e.code === 'KeyT' && !e.repeat) set({ time: TIMES[(TIMES.findIndex((t) => t.id === s.time) + 1) % TIMES.length].id })
       if (e.code === 'KeyG') set({ sure: !s.sure })
       if (e.code === 'KeyH' && !e.repeat) { const all = house.heights; set({ height: all[(all.findIndex((h) => h.id === s.height) + 1) % all.length].id }) }
     }
@@ -49,14 +62,14 @@ export function Hud() {
     return (
       <main className="start">
         <h1>Bull Royd Avenue</h1>
-        <p>Measured from its floor plan and photos. The living room is starting to look like itself. Everywhere else is bare plaster.</p>
+        <p>Rebuilt from its floor plan, some photos and what we remember, the way it looked in the nineties.</p>
         <Heights />
         <button className="go" onClick={() => { hold(); set({ started: true }) }} autoFocus>Walk up to the house</button>
         <dl>
           {touch ? (
             <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap a door</dt><dd>open or close it</dd></>
           ) : (
-            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>open and close doors</dd><dt>H</dt><dd>change height</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
+            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>open and close doors</dd><dt>T</dt><dd>change the time of day</dd><dt>H</dt><dd>change height</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
           )}
         </dl>
       </main>
@@ -72,6 +85,7 @@ export function Hud() {
           {!touch && <kbd>E</kbd>}{using.label}
         </button>
       )}
+      <Clock />
       {!plan && <Heights />}
       <nav className="tools" aria-label="Views">
         <button aria-pressed={!!plan} onClick={() => { setPhotos(false); if (plan) hold(); set({ plan: plan ? false : 'ground' }) }}>Plan</button>

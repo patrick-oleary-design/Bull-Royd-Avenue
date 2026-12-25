@@ -20,27 +20,27 @@ def keep(name, im, a, q=86):
     print(name, im.shape[1], 'x', im.shape[0], os.path.getsize(os.path.join(OUT, name)) // 1024, 'KB')
 
 # --- pine ----------------------------------------------------------------------
-def pine(S=1024):
+def pine(S=1024, name='pine.webp', light='#c08d4a', late_='#8f5626', near='#8c5424', heart='#6b3a17', knots=(1, 3)):
     """Growth rings cut lengthways. Knots push the rings aside. The grain runs up the picture."""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32); out = np.zeros((S, S, 3), np.float32); n = 4; w = S // n
     for b in range(n):
         ix = slice(b * w, (b + 1) * w); X = x[:, :w] - w / 2 + rng.uniform(-.8, .8) * w; Y = y[:, :w]
         bend = 26 * np.sin(Y / S * 2 * pi + rng.uniform(0, 6)) + 9 * np.sin(Y / S * 4 * pi + rng.uniform(0, 6))
         r = np.abs(X + bend * .55) * 1.0; dark = np.zeros_like(r); core = np.zeros_like(r)
-        for _ in range(int(rng.integers(1, 3))):
+        for _ in range(int(rng.integers(*knots))):
             kx, ky, kr = rng.uniform(.15, .85) * w - w / 2 + (X[0, 0] + w / 2) * 0, rng.uniform(0, S), rng.uniform(4, 10)
             dx = x[:, :w] - w / 2 - kx; dy = (Y - ky + S / 2) % S - S / 2; d = np.sqrt(dx ** 2 + (dy * .55) ** 2)
             r += 46 * np.exp(-(d / (kr * 3.0)) ** 2) * np.sign(rng.random() - .5)
             core = np.maximum(core, np.clip((kr - d) / 3, 0, 1)); dark = np.maximum(dark, np.exp(-(d / (kr * 2.1)) ** 2) * .5)
         ring = (r / 15.5 + 1.1 * np.sin(r / 61) + wrap_noise(S, w, 90)[:, :w] * 1.2) % 1
         late = np.clip(ring ** 5 * 1.0, 0, 1) * (ring < .985)
-        c = rgb('#c08d4a') * (1 - late[..., None] * .42) + rgb('#8f5626') * late[..., None] * .42
-        c = c * (1 - dark[..., None] * .5) + rgb('#8c5424') * dark[..., None] * .5
-        c = c * (1 - core[..., None] * .85) + rgb('#6b3a17') * core[..., None] * .85
+        c = rgb(light) * (1 - late[..., None] * .42) + rgb(late_) * late[..., None] * .42
+        c = c * (1 - dark[..., None] * .5) + rgb(near) * dark[..., None] * .5
+        c = c * (1 - core[..., None] * .85) + rgb(heart) * core[..., None] * .85
         out[:, ix] = c * rng.uniform(.93, 1.05); out[:, b * w:b * w + 1] *= .86
     fibre = cv2.resize(rng.normal(0, 1, (24, S)).astype(np.float32), (S, S), interpolation=cv2.INTER_CUBIC)
     out *= (1 + fibre * .022 + wrap_noise(S, S, 200) * .06)[..., None]
-    save('pine.webp', np.clip(out[..., ::-1], 0, 255).astype(np.uint8), 84)
+    save(name, np.clip(out[..., ::-1], 0, 255).astype(np.uint8), 84)
 pine()
 
 # --- glass -----------------------------------------------------------------------
@@ -138,3 +138,7 @@ stained('glass-vine.webp', 380, 684, True); stained('glass-vine-low.webp', 380, 
 def rippled(w=640, h=1024):
     r = ripple(h, w, 34, 17) + ripple(h, w, 15, 8); keep('glass-rippled.webp', np.dstack([226 + r, 233 + r, 234 + r]), 214 + np.clip(r, -20, 20), 80)
 rippled()
+
+# The lining of the opening between the two living rooms (last, so the pine above stays as it was)
+pine(name='darkwood.webp', light='#6b4e3c', late_='#41291d', near='#462c1f', heart='#2c1a12', knots=(0, 1))
+pine(512, name='chestnut.webp', light='#7c4327', late_='#4a2313', near='#4f2715', heart='#35180d', knots=(0, 1))

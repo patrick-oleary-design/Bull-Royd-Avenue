@@ -123,6 +123,37 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 | Door frames left white, doors pine | The one surviving pine door sits in a white frame | Pine throughout |
 | Shutting an inside door doesn't darken the room | It would need a light picture for every combination of doors | Live light |
 
+## Stage 4: colours, a family photo, and three times of day (25 December 2026)
+
+**What went in:** two phone snaps of a framed family photo, a list of colours from memory, a picture of a stone fireplace, and one sentence about the light.
+
+### What we did
+
+| | Step | How | In an app |
+| --- | --- | --- | --- |
+| 1 | **Work out where a photo was taken** | Stood in the model and turned until the fireplace, the alcove and the opening lined up. It took one try | Automatic: the model is a ready-made reference for placing any later photo |
+| 2 | **Read the background, not the people** | Only what was behind the people became data: wallpaper, fire, speaker, tapes, cupboard, plants. Nobody in it is in the model, and the photo isn't in the repository | The same rule, always: people only if somebody asks |
+| 3 | **Paint from memory** | "Royal blue with lime green trim, I know." Each room has a `paint` and, where one wall differs, a `coat` | A colour picker per room, with "roughly" as a fine answer |
+| 4 | **Redraw the papers** | Two navy florals and a sprig print, drawn in code from what could be made out | A library of period papers, matched by eye or by a model |
+| 5 | **Find the hatch** | He remembered it, the plan didn't have it. Its blocked-up frame was in the tour | When memory and plan disagree, search the material again before arguing |
+| 6 | **Times of day** | The light is baked three times: day, a late April sunset, and night with lamps, a moon and a street lamp. The page fades from one to the next. Sky colours are 28B's | Automatic, once the address and the lamps are known |
+
+### What we learned
+
+1. **One family photo is worth more than fifteen listing photos.** It had the wallpaper, the fire, the hi-fi and the tapes, and it was the first thing that made the model feel like somewhere people lived.
+2. **Memory and photo can both be right.** He remembers the alcoves as navy with thin white stripes. The photo shows the stripes, with trails of lilies between them. People keep the gist.
+3. **The address is worth having.** The house faces 109°, so on a spring evening the sun sets straight behind the back garden and comes through both rooms. Nobody designed that; it's what would have happened.
+4. **Night is when a house looks lived in.** From outside, lit windows do more than any amount of detail.
+5. **Colour changes the light, so everything has to be baked again.** The orange hall glows into the rooms beside it. Three times of day is about half an hour.
+
+### Choices
+
+| Choice | Why | Instead |
+| --- | --- | --- |
+| A finished picture of the light for each time | Each can have its own exposure, as eyes would. Simple to fade between | 28B's way: separate layers for sky, sun and lamps, mixed live. More freedom (switch one lamp off), but more pictures to load on a phone. Worth moving to if the light switches should work |
+| A real mirror | You see the room in it, and that's what mirrors in houses do | A painted-on reflection. It costs drawing the house twice, so only from the rooms that can see it |
+| Lamps in the middle of each ceiling, all on at night | Nobody has said otherwise yet | Asking about every room first |
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.
@@ -131,7 +162,8 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 - **The bottleneck is step 4**, matching points between photos and plan. Worth trying first: a vision model proposes the matches, the solver throws out the bad ones, and the person sees only the overlay.
 - **Ask for things in the order that helps:** a floor plan (old listings are often still online), then one wide photo per room showing a corner with floor and ceiling, then video. If someone can still visit, a phone's lidar scan replaces steps 2 to 5.
 - **A house nobody can visit is the normal case.** That's what makes this different from a scanning app, and why the questions matter.
-- **Rights and privacy:** listing photos belong to agents and maps to Google, so use them to measure and don't show or store them in what's shared. Somebody else probably lives there now: homes should be private by default, and exact addresses kept out of anything public.
+- **Privacy is a pillar, not a policy page:** see `docs/PRIVACY.md`. Photos are read for context and then destroyed, and people are only recreated with permission.
+- **Rights:** listing photos belong to agents and maps to Google, so use them to measure and don't show or store them in what's shared. Somebody else probably lives there now: homes should be private by default, and exact addresses kept out of anything public.
 
 ### How eras could work (proposal, not built)
 

@@ -1,4 +1,4 @@
-/* The light in the house: sun, sky, and everything they bounce off.
+/* The light in the house: sun (or moon), sky, lamps, and everything they bounce off.
  * Reads the scene bake.mjs wrote, works out how much light lands on each texel,
  * writes it back. First the sun, then the bounces, one pass at a time: each
  * texel looks round, and wherever it looks it sees the light the last pass
@@ -25,7 +25,7 @@ typedef struct { V a, e1, e2, n, col; float uv[6]; } Tri;
 typedef struct { V lo, hi; int left, count; } Node;
 static Tri *T; static Node *N; static int nt, nn = 1; static int *I; static V *C;
 typedef struct { V p, n, du, dv; } Tex;
-static Tex *X; static int nx, spp; static V sun, sunCol, skyLo, skyHi; static int nextRow;
+static Tex *X; static int nx, spp; static V sun, sunCol, skyLo, skyHi, glow; static int nextRow;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static void bound(Node *n) {
   n->lo = v(1e9, 1e9, 1e9); n->hi = v(-1e9, -1e9, -1e9);
@@ -73,14 +73,20 @@ static int trace(V o, V d, float *far, int any) {
 static inline float rnd(uint64_t *s) { *s ^= *s << 13; *s ^= *s >> 7; *s ^= *s << 17; return (float)(*s >> 40) * (1.f / 16777216.f); }
 static V around(V n, float a, float r) { V t = fabsf(n.y) < .9f ? unit(cross(n, v(0, 1, 0))) : v(1, 0, 0), b = cross(n, t); if (fabsf(n.y) >= .9f) { t = unit(cross(b, n)); }
   float z = sqrtf(fmaxf(0, 1 - r * r)); return unit(add(add(mul(t, cosf(a) * r), mul(b, sinf(a) * r)), mul(n, z))); }
-static V sky(V d) { float t = fmaxf(0, d.y); t = sqrtf(t); return add(mul(skyLo, 1 - t), mul(skyHi, t)); }
+static V sky(V d) { float t = fmaxf(0, d.y); t = sqrtf(t); float g = dot(d, sun); g = g > 0 ? g * g : 0; g = g * g * g; return add(add(mul(skyLo, 1 - t), mul(skyHi, t)), mul(glow, g)); }
 static float lit(V p, V n, uint64_t *s) { float c = dot(n, sun); if (c <= 0) return 0; V d = around(sun, 6.2831853f * rnd(s), .02f * sqrtf(rnd(s))); float f = 1e9; return trace(p, d, &f, 1) < 0 ? c : 0; }
-static int *where, *chart, W, H, pass, passes; static V *E, *B; static uint8_t *good, *real; static float *direct, *first;
+static int *where, *chart, W, H, pass, passes; static V *E, *B, *L; typedef struct { V p; float r; V col, n; } Lamp; static Lamp *bulb; static int bulbs; static uint8_t *good, *real; static float *direct, *first;
 static void *work(void *arg) { (void)arg;
   for (;;) { pthread_mutex_lock(&lock); int from = nextRow; nextRow += 512; pthread_mutex_unlock(&lock); if (from >= nx) return 0;
     for (int i = from; i < nx && i < from + 512; i++) { Tex *x = &X[i]; uint64_t s = 88172645463325252ull ^ ((uint64_t)(i + 1) * 0x9E3779B97F4A7C15ull) ^ ((uint64_t)pass << 40); for (int k = 0; k < 4; k++) rnd(&s);
       int bounce = x->n.x < 5; V n = x->n; if (!bounce) n.x -= 10; /* bake.mjs adds 10 where the bounced light can be filled in from the neighbours */
       V o = add(x->p, mul(n, .0012f)); int at = where[i];
+      if (pass == -3) { V sum = v(0, 0, 0); /* each lamp, a soft-edged ball of light */
+        for (int j = 0; j < bulbs; j++) { Lamp *b = &bulb[j]; V to = sub(b->p, o); float d2 = dot(to, to), d = sqrtf(d2), c = dot(n, to) / d; if (c <= 0) continue; if (dot(b->n, b->n) > .5f) { c *= fmaxf(0, -dot(b->n, to) / d); }
+          float k = c / fmaxf(d2, .01f); if (k * fmaxf(b->col.x, fmaxf(b->col.y, b->col.z)) < 3e-4f) continue; int m = 20, seen = 0; float jx = rnd(&s), jy = rnd(&s);
+          for (int q = 0; q < m; q++) { float z = 1 - 2 * (q + .5f) / m, a = 6.2831853f * fmodf(q * .61803399f + jx, 1), r = sqrtf(1 - z * z), R = b->r * cbrtf(fmodf(q * .7548777f + jy, 1)); V t = sub(add(b->p, v(cosf(a) * r * R, z * R, sinf(a) * r * R)), o); float f = .999f; if (trace(o, t, &f, 1) < 0) seen++; }
+          sum = add(sum, mul(b->col, k * seen / m)); }
+        L[at] = sum; continue; }
       if (pass < 0) { float c = dot(n, sun); if (c <= 0) continue;
         if (pass == -2) { float all = 0; /* nine looks at the sun, a little wider than the texel */
           for (int k = 0; k < 9; k++) { V p = add(o, add(mul(x->du, (k % 3 - 1) * 1.2f), mul(x->dv, (k / 3 - 1) * 1.2f))); all += lit(p, n, &s); }
@@ -100,16 +106,17 @@ static void *work(void *arg) { (void)arg;
 }
 static void run(void) { int cores = (int)sysconf(_SC_NPROCESSORS_ONLN); if (cores < 1) cores = 1; if (cores > 32) cores = 32; pthread_t h[32]; nextRow = 0; for (int i = 0; i < cores; i++) pthread_create(&h[i], 0, work, 0); for (int i = 0; i < cores; i++) pthread_join(h[i], 0); }
 int main(int c, char **a) {
-  FILE *f = fopen(a[1], "rb"); int head[4]; float env[12]; if (!f || fread(head, 4, 4, f) != 4 || fread(env, 4, 12, f) != 12) return 1;
+  FILE *f = fopen(a[1], "rb"); int head[4]; float env[15]; if (!f || fread(head, 4, 4, f) != 4 || fread(env, 4, 15, f) != 15) return 1;
   nt = head[0]; nx = head[1]; W = head[2]; H = head[3]; spp = c > 3 ? atoi(a[3]) : 256; passes = 6;
-  sun = unit(v(env[0], env[1], env[2])); sunCol = v(env[3], env[4], env[5]); skyLo = v(env[6], env[7], env[8]); skyHi = v(env[9], env[10], env[11]);
+  sun = unit(v(env[0], env[1], env[2])); sunCol = v(env[3], env[4], env[5]); skyLo = v(env[6], env[7], env[8]); skyHi = v(env[9], env[10], env[11]); glow = v(env[12], env[13], env[14]);
+  if (fread(&bulbs, 4, 1, f) != 1) return 1; bulb = malloc(sizeof(Lamp) * (bulbs + 1)); if (fread(bulb, sizeof(Lamp), bulbs, f) != (size_t)bulbs) return 1;
   T = malloc(sizeof(Tri) * nt); I = malloc(4 * nt); C = malloc(sizeof(V) * nt); N = calloc(nt * 2 + 2, sizeof(Node)); X = malloc(sizeof(Tex) * nx); where = malloc(4 * nx); int px = W * H; chart = malloc(4 * px);
-  E = calloc(px, sizeof(V)); B = calloc(px, sizeof(V)); good = calloc(px, 1); direct = calloc(px, 4);
+  E = calloc(px, sizeof(V)); B = calloc(px, sizeof(V)); L = calloc(px, sizeof(V)); good = calloc(px, 1); direct = calloc(px, 4);
   for (int i = 0; i < nt; i++) { float r[18]; if (fread(r, 4, 18, f) != 18) return 1; V p = v(r[0], r[1], r[2]), q = v(r[3], r[4], r[5]), s = v(r[6], r[7], r[8]); T[i].a = p; T[i].e1 = sub(q, p); T[i].e2 = sub(s, p); T[i].n = unit(cross(T[i].e1, T[i].e2)); T[i].col = v(r[9], r[10], r[11]); memcpy(T[i].uv, r + 12, 24); I[i] = i; C[i] = mul(add(p, add(q, s)), 1 / 3.f); }
   if (fread(X, sizeof(Tex), nx, f) != (size_t)nx || fread(where, 4, nx, f) != (size_t)nx || fread(chart, 4, px, f) != (size_t)px) return 1; fclose(f);
   N[0].left = 0; N[0].count = nt; bound(&N[0]); split(0);
   real = calloc(px, 1); for (int i = 0; i < nx; i++) real[where[i]] = 1;
-  first = calloc(px, 4); pass = -2; run(); memcpy(first, direct, 4 * px); pass = -1; run();
+  first = calloc(px, 4); pass = -3; if (bulbs) run(); pass = -2; run(); memcpy(first, direct, 4 * px); pass = -1; run();
   uint8_t *g2 = malloc(px); V *b2 = malloc(sizeof(V) * px);
   for (pass = 0; pass < passes; pass++) { run(); if (pass == passes - 1) break;
     /* fill the gaps from the same patch, soften, and add the sun back: that's what the next pass sees */
@@ -120,6 +127,6 @@ int main(int c, char **a) {
         if (m) { E[i] = mul(s, 1.f / m); g3[i] = 1; } }
       for (int i = 0; i < px; i++) if (chart[i] >= 0 && g3[i] && (!g2[i] || r == 1)) b2[i] = E[i];
       memcpy(g2, g3, px); free(g3); }
-    for (int i = 0; i < px; i++) E[i] = chart[i] < 0 ? v(0, 0, 0) : add(b2[i], mul(sunCol, direct[i])); }
-  f = fopen(a[2], "wb"); for (int i = 0; i < px; i++) { float o[5] = {B[i].x, B[i].y, B[i].z, direct[i], good[i]}; fwrite(o, 4, 5, f); } fclose(f); return 0;
+    for (int i = 0; i < px; i++) E[i] = chart[i] < 0 ? v(0, 0, 0) : add(add(b2[i], L[i]), mul(sunCol, direct[i])); }
+  f = fopen(a[2], "wb"); for (int i = 0; i < px; i++) { float o[8] = {B[i].x, B[i].y, B[i].z, direct[i], good[i], L[i].x, L[i].y, L[i].z}; fwrite(o, 4, 8, f); } fclose(f); return 0;
 }

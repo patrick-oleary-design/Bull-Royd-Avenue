@@ -1,30 +1,26 @@
 /**
- * Works out the daylight in the house and saves it as one picture.
- *   npm run bake            (about six minutes on two cores)
- *   npm run bake -- 32      a quick, grainy one
+ * Works out the light in the house at each time of day, one picture for each.
+ *   npm run bake                 all three (about half an hour on two cores)
+ *   npm run bake -- 400 night    just one of them
+ *   npm run bake -- 32           quick, grainy ones
  * Then again with each outside door open, saving only what that adds.
  * Needs a C compiler: on a Mac, `xcode-select --install` once.
  */
 import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { deflateSync } from 'node:zlib'
 
 const here = dirname(fileURLToPath(import.meta.url)), tmp = join(here, 'out'), root = join(here, '../..')
 mkdirSync(tmp, { recursive: true }); mkdirSync(join(root, 'public/bake'), { recursive: true })
-const samples = Number(process.argv[2] ?? 400)
+const samples = Number(process.argv[2] ?? 400), only = process.argv[3]
 
 await build({ entryPoints: [join(here, 'scene.ts')], bundle: true, platform: 'node', format: 'esm', outfile: join(tmp, 'scene.mjs'), logLevel: 'error' })
-const { house, buildHome, triangles, fingerprint, TONES, sunDirection } = await import(pathToFileURL(join(tmp, 'scene.mjs')).href + `?${Date.now()}`)
+const { house, buildHome, triangles, fingerprint, TONES, sunDirection, TIMES, lampsAt } = await import(pathToFileURL(join(tmp, 'scene.mjs')).href + `?${Date.now()}`)
 const { faces, atlas, doors } = buildHome(house), mesh = triangles(faces, atlas)
 const lin = (h) => [1, 3, 5].map((i) => ((parseInt(h.slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4)
-
-// A bright morning at the start of spring, 21 March, 10:15
-const SUN = { day: 80, hours: 10.25 }
-const sun = sunDirection(house.place, SUN.day, SUN.hours)
-const env = [...sun, 13, 11.6, 9.6, 1.25, 1.3, 1.35, 0.72, 0.9, 1.2]
 
 // Which texels are really on the surface, and where each one is
 const texels = [], where = []
@@ -50,11 +46,15 @@ for (const q of house.overlaps) for (let i = 0; i < nx; i++) {
   if (faces[where[i * 3]].room === q.room && x > q.x[0] && x < q.x[1] && y > q.y[0] && y < q.y[1] && z > q.z[0] && z < q.z[1]) lost.add(i)
 }
 execFileSync(process.env.CC ?? 'cc', ['-O3', '-march=native', '-ffast-math', join(here, 'light.c'), '-o', join(tmp, 'light'), '-lm', '-lpthread'])
-console.log(`${faces.length} surfaces, ${nx} texels, ${samples} samples; sun ${sun.map((v) => v.toFixed(2))}`)
+console.log(`${faces.length} surfaces, ${nx} texels, ${samples} samples`)
 
+for (const time of TIMES.filter((t) => !only || t.id === only)) {
+const sun = time.moon ?? sunDirection(house.place, time.day, time.hours), bulbs = lampsAt(house, time)
+const env = [...sun, ...time.bake.sun, ...time.bake.low, ...time.bake.high, ...time.bake.glow]
+console.log(`${time.name}: ${time.moon ? 'moon' : 'sun'} ${sun.map((v) => v.toFixed(2))}, ${bulbs.length} lamps`)
 /** The whole atlas, lit, with one outside door open or none. */
 function shine(openDoor) {
-const solid = triangles(faces, atlas, (f) => f.part !== 'glass' && f.layer !== 'open' && (f.layer !== 'shut' || doors.some((d) => d.outside && d.id === f.room && d.id !== openDoor)))
+const solid = triangles(faces, atlas, (f) => f.part !== 'glass' && !f.lit && f.layer !== 'open' && (f.layer !== 'shut' || doors.some((d) => d.outside && d.id === f.room && d.id !== openDoor)))
 const nt = solid.index.length / 3, head = new Int32Array([nt, nx, W, H]), tris = new Float32Array(nt * 18)
 for (let t = 0; t < nt; t++) {
   for (let k = 0; k < 3; k++) {
@@ -65,15 +65,15 @@ for (let t = 0; t < nt; t++) {
   const f = faces[solid.face[solid.index[t * 3]]]
   tris.set(lin(f.finish ? house.finishes[f.finish].average : f.colour ?? TONES[f.tone]), t * 18 + 9)
 }
-writeFileSync(join(tmp, 'scene.bin'), Buffer.concat([head, new Float32Array(env), tris, new Float32Array(texels), spot, charts].map((a) => Buffer.from(a.buffer))))
+writeFileSync(join(tmp, 'scene.bin'), Buffer.concat([head, new Float32Array(env), new Int32Array([bulbs.length]), new Float32Array(bulbs.flat()), tris, new Float32Array(texels), spot, charts].map((a) => Buffer.from(a.buffer))))
 execFileSync(join(tmp, 'light'), [join(tmp, 'scene.bin'), join(tmp, 'light.bin'), String(samples)], { stdio: 'inherit' })
 const raw = readFileSync(join(tmp, 'light.bin')), light = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4)
-const bounce = new Float32Array(W * H * 3), direct = new Float32Array(W * H), ok = new Uint8Array(W * H)
+const bounce = new Float32Array(W * H * 3), lamp = new Float32Array(W * H * 3), direct = new Float32Array(W * H), ok = new Uint8Array(W * H)
 for (let i = 0; i < nx; i++) {
   const p = spot[i], sampled = texels[i * 12 + 3] < 5
-  if (lost.has(i) || (sampled && !light[p * 5 + 4])) continue // it's inside something: nobody will see it, and it would darken its neighbours
-  ok[p] = sampled ? 1 : 2; direct[p] = light[p * 5 + 3]
-  for (let c = 0; c < 3; c++) bounce[p * 3 + c] = light[p * 5 + c]
+  if (lost.has(i) || (sampled && !light[p * 8 + 4])) continue // it's inside something: nobody will see it, and it would darken its neighbours
+  ok[p] = sampled ? 1 : 2; direct[p] = light[p * 8 + 3]
+  for (let c = 0; c < 3; c++) { bounce[p * 3 + c] = light[p * 8 + c]; lamp[p * 3 + c] = light[p * 8 + 5 + c] }
 }
 // Smooth the bounced light inside each patch (never across an edge), then fill the gaps and the border
 const film = (v) => { const a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.432951) + 0.238081; return Math.min(1, Math.max(0, a / b)) }
@@ -92,6 +92,17 @@ for (const f of faces) {
     }
     a = b; good = g2
   }
+  { // A stray ray that happened on a lamp or a lit window makes a speck. No texel may outshine its neighbours by much
+    const b = a.slice()
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = j * w + i, near = []; if (!good[q]) continue
+      for (let y = Math.max(0, j - 3); y <= Math.min(h - 1, j + 3); y++) for (let x = Math.max(0, i - 3); x <= Math.min(w - 1, i + 3); x++) if (good[y * w + x]) near.push(a[(y * w + x) * 3 + 1])
+      if (near.length < 9) continue
+      const top = near.sort((x, y) => x - y)[Math.floor(near.length * 0.6)] * 1.5 + 1e-4, g = a[q * 3 + 1]
+      if (g > top) for (let c = 0; c < 3; c++) b[q * 3 + c] = a[q * 3 + c] * (top / g)
+    }
+    a = b
+  }
   for (const step of [1, 2, 1]) for (const [dx, dy] of [[1, 0], [0, 1]]) {
     const b = new Float32Array(n * 3)
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -108,7 +119,7 @@ for (const f of faces) {
     a = b
   }
   const E = new Float32Array(n * 3)
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (good[q]) { const s = direct[(cy + j) * W + cx + i]; for (let c = 0; c < 3; c++) E[q * 3 + c] = a[q * 3 + c] + s * env[3 + c] } }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (good[q]) { const at = (cy + j) * W + cx + i, s = direct[at]; for (let c = 0; c < 3; c++) E[q * 3 + c] = a[q * 3 + c] + lamp[at * 3 + c] + s * env[3 + c] } }
   for (let pass = 0, left = true; left && pass < 600; pass++) {
     left = false; const now = good.slice(); let any = false
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -119,8 +130,10 @@ for (const f of faces) {
     }
     good = now; if (!any) break
   }
-  // Outside is exposed for the sun. Inside opens up the shadows, as your eyes would
-  const expose = f.inside ? (e) => 1.1 * (Math.max(0, e) + 0.02) ** 0.56 : (e) => 0.1 * (e + 0.5)
+  // Outside is exposed for what's out there. Inside opens up the shadows, as your eyes would, and
+  // your eyes also get used to the colour of the light: `settle` takes that much of the tint away
+  const x = time.expose, expose = f.inside ? (e) => x.inside * (Math.max(0, e) + x.floor) ** 0.56 : (e) => x.outside * (Math.max(0, e) + x.lift) ** x.curve
+  if (f.inside) for (let q = 0; q < n; q++) { const l = E[q * 3] * 0.3 + E[q * 3 + 1] * 0.55 + E[q * 3 + 2] * 0.15; for (let c = 0; c < 3; c++) E[q * 3 + c] += (l - E[q * 3 + c]) * x.settle }
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
     const q = Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i)), p = (cy + j) * W + cx + i
     for (let c = 0; c < 3; c++) {
@@ -147,14 +160,17 @@ function save(name, px) {
   writeFileSync(join(root, `public/bake/${name}.png`), png)
   console.log(`public/bake/${name}.png  ${W}×${H}  ${(png.length / 1e6).toFixed(2)} MB`)
 }
-console.time('light')
+console.time(time.id)
 const shut = shine(null)
-save('light', shut)
+save(time.id, shut)
 const outside = doors.filter((d) => d.outside).map((d) => d.id)
 for (const id of outside) {
   // Opening a door only ever adds light. Keep the addition; it's mostly nothing, so it's a small file
   const open = shine(id)
-  save(id, open.map((v, i) => { const d = v - shut[i]; return d > 1 ? d : 0 }))
+  save(`${time.id}-${id}`, open.map((v, i) => { const d = v - shut[i]; return d > 1 ? d : 0 }))
 }
-console.timeEnd('light')
-writeFileSync(join(root, 'src/homes/bull-royd-avenue/light.json'), JSON.stringify({ house: fingerprint(mesh), sun: SUN, samples, doors: outside }) + '\n')
+console.timeEnd(time.id)
+// Each time remembers which house it was made for
+const note = join(root, 'src/homes/bull-royd-avenue/light.json'), was = existsSync(note) ? JSON.parse(readFileSync(note)) : {}
+writeFileSync(note, JSON.stringify({ doors: outside, times: { ...was.times, [time.id]: { house: fingerprint(mesh), samples } } }) + '\n')
+}

@@ -96,3 +96,5 @@ def weathered(src, name, to, calm):
     g = im.mean(2, keepdims=True); im = g + (im - g) * .45; m = im.reshape(-1, 3).mean(0); im = bgr(to) * (1 + (im / m - 1) * calm)
     save(name, np.clip(im, 0, 255).astype(np.uint8), 80)
 weathered('gritstone.webp', 'walling.webp', '#8a7d69', .8); weathered('slab.webp', 'dressing.webp', '#9f947b', .9)
+# Indoors: the real fireplaces were smoother and more golden than the picture they were first made from
+weathered('gritstone.webp', 'buffstone.webp', '#b3966a', .62); weathered('slab.webp', 'buffslab.webp', '#b89d74', .7)

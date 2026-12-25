@@ -1,11 +1,10 @@
-import { FrontSide, LinearFilter, NoColorSpace, ShaderMaterial, UniformsLib, UniformsUtils, type Texture } from 'three'
-import light from '../homes/bull-royd-avenue/light.json'
+import { FrontSide, ShaderMaterial, UniformsLib, UniformsUtils, type Texture } from 'three'
+import baked from '../homes/bull-royd-avenue/light.json'
 import { lightMatches } from './model'
-
-export const lightFiles = ['light', ...light.doors].map((n) => `${import.meta.env.BASE_URL}bake/${n}.png`)
+import { light, sky } from './times'
 
 /** How far open each outside door is, shared by every material. */
-export const daylight = light.doors.map(() => ({ value: 0 }))
+export const daylight = baked.doors.map(() => ({ value: 0 }))
 
 /**
  * Plaster: a colour on each corner, times the baked light, plus whatever each
@@ -15,16 +14,11 @@ export const daylight = light.doors.map(() => ({ value: 0 }))
  * `glass` is a finish you can partly see through. It glows with the light that
  * falls on its far side, which it knows from that side's own patch of the bake.
  */
-export function plaster(pictures: Texture[], { leaf = false, swing = { value: 0 }, finish, glass = false }: { leaf?: boolean; swing?: { value: number }; finish?: Texture; glass?: boolean } = {}) {
-  for (const t of pictures) {
-    t.colorSpace = NoColorSpace // added up as they are, then converted, below
-    t.generateMipmaps = false // no smaller versions: they'd blur one patch into the next
-    t.minFilter = t.magFilter = LinearFilter
-    t.needsUpdate = true
-  }
-  const extra = light.doors.map((_, i) => i)
-  const uniforms: ShaderMaterial['uniforms'] = { ...UniformsUtils.clone(UniformsLib.fog), base: { value: pictures[0] }, swing, made: { value: finish ?? null }, bare: { value: 0 } }
-  extra.forEach((i) => { uniforms[`add${i}`] = { value: pictures[i + 1] }; uniforms[`open${i}`] = daylight[i] })
+export function plaster({ leaf = false, swing = { value: 0 }, finish, glass = false, shines = false }: { leaf?: boolean; swing?: { value: number }; finish?: Texture; glass?: boolean; shines?: boolean } = {}) {
+  const extra = baked.doors.map((_, i) => i)
+  const uniforms: ShaderMaterial['uniforms'] = { ...UniformsUtils.clone(UniformsLib.fog), swing, blend: light.blend, lamps: sky.lamps, doorway: sky.door, made: { value: finish ?? null }, bare: { value: 0 } }
+  light.from.forEach((s, i) => { uniforms[`from${i}`] = s; uniforms[`to${i}`] = light.to[i] })
+  extra.forEach((i) => { uniforms[`open${i}`] = daylight[i] })
   return new ShaderMaterial({
     uniforms, side: FrontSide, vertexColors: true, fog: true, transparent: glass, depthWrite: !glass,
     vertexShader: `
@@ -33,7 +27,9 @@ export function plaster(pictures: Texture[], { leaf = false, swing = { value: 0 
       ${leaf ? 'attribute vec2 uvOpen;' : ''}
       ${finish ? 'attribute vec2 place; varying vec2 on;' : ''}
       ${glass ? 'attribute vec2 uvFar; attribute vec2 uvFarOpen; attribute float dim; varying vec2 far; varying vec2 farOpen; varying float less; varying float glance;' : ''}
+      ${shines ? 'attribute vec3 own; attribute float dark; varying vec3 shine; varying float when;' : ''}
       void main() {
+        ${shines ? 'shine = own; when = dark;' : ''}
         a = uv; b = ${leaf ? 'uvOpen' : 'uv'}; paint = color; ${finish ? 'on = place;' : ''}
         ${glass ? 'far = uvFar; farOpen = uvFarOpen; less = dim;' : ''}
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
@@ -45,19 +41,25 @@ export function plaster(pictures: Texture[], { leaf = false, swing = { value: 0 
       #include <common>
       #include <fog_pars_fragment>
       varying vec2 a; varying vec2 b; varying vec3 paint;
-      uniform sampler2D base; uniform float swing;
+      uniform float swing; uniform float blend; uniform float lamps; uniform float doorway;
+      ${shines ? 'varying vec3 shine; varying float when;' : ''}
+      ${light.from.map((_, i) => `uniform sampler2D from${i}; uniform sampler2D to${i};`).join(' ')}
       ${finish ? 'uniform sampler2D made; uniform float bare; varying vec2 on;' : ''}
       ${glass ? 'varying vec2 far; varying vec2 farOpen; varying float less; varying float glance;' : ''}
-      ${extra.map((i) => `uniform sampler2D add${i}; uniform float open${i};`).join(' ')}
-      vec3 light(vec2 p) { return ${lightMatches ? `min(vec3(1.0), texture2D(base, p).rgb${extra.map((i) => ` + open${i} * texture2D(add${i}, p).rgb`).join('')})` : 'vec3(1.0)'}; }
+      ${extra.map((i) => `uniform float open${i};`).join(' ')}
+      vec3 light(vec2 p) {
+        ${lightMatches ? `vec3 l = texture2D(from0, p).rgb${extra.map((i) => ` + open${i} * texture2D(from${i + 1}, p).rgb`).join('')};
+        if (blend > 0.0) l = mix(l, texture2D(to0, p).rgb${extra.map((i) => ` + open${i} * texture2D(to${i + 1}, p).rgb`).join('')}, blend);
+        return min(vec3(1.0), l);` : 'return vec3(1.0);'}
+      }
       vec3 linear(vec3 l) { return mix(pow((l + 0.055) / 1.055, vec3(2.4)), l / 12.92, vec3(lessThanEqual(l, vec3(0.04045)))); }
       void main() {
         vec3 l = linear(${leaf ? 'mix(light(a), light(b), swing)' : 'light(a)'});
         ${glass ? `
         vec4 pane = texture2D(made, on);
         vec3 through = linear(mix(light(far), light(farOpen), swing));
-        gl_FragColor = vec4(linear(pane.rgb) * (through * less + l * (less > 0.5 ? 0.16 : 0.05)) + l * 0.25 * pow(glance, 4.0), max(pane.a, 0.7 * pow(glance, 5.0)));
-        if (bare > 0.5) gl_FragColor = vec4(l * paint, 0.85);` : `gl_FragColor = vec4(l * ${finish ? 'mix(texture2D(made, on).rgb, paint, bare)' : 'paint'}, 1.0);`}
+        gl_FragColor = vec4(linear(pane.rgb) * (through * (less > 0.5 ? less : doorway) + l * (less > 0.5 ? 0.16 : 0.05)) + l * 0.25 * pow(glance, 4.0), max(pane.a, 0.7 * pow(glance, 5.0)));
+        if (bare > 0.5) gl_FragColor = vec4(l * paint, 0.85);` : `gl_FragColor = vec4(l * ${finish ? 'mix(texture2D(made, on).rgb, paint, bare)' : 'paint'}${shines ? ' + shine * mix(1.0, lamps, when)' : ''}, 1.0);`}
         #include <colorspace_fragment>
         #include <fog_fragment>
       }`,

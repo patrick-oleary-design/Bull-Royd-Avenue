@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { Time } from './home/times'
 
 /** What the page is showing. Anything that changes every frame lives in player/walk.ts instead. */
 interface State {
@@ -12,6 +13,7 @@ interface State {
   using: { id: string; label: string } | null
   /** Which of the house's heights you are (Home.heights). */
   height: string
+  time: Time['id']
   set: (s: Partial<Omit<State, 'set'>>) => void
 }
-export const useStore = create<State>((set) => ({ started: false, plan: false, sure: false, room: null, using: null, height: 'today', set }))
+export const useStore = create<State>((set) => ({ started: false, plan: false, sure: false, room: null, using: null, height: 'today', time: 'day', set }))
