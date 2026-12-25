@@ -14,6 +14,9 @@ export type P2 = [x: number, z: number]
 /** How we know: the floor plan, a photo we measured, or a guess somebody should check. */
 export type Sure = 'plan' | 'photo' | 'guess'
 
+/** What something's made of: a repeating picture, and the colour it turns the light that bounces off it. */
+export interface Finish { file: string; /** Metres the picture covers. */ size: [number, number]; average: string; /** Stretched over each surface instead of repeating. */ fit?: boolean }
+
 export interface Known { sure: Sure; note?: string }
 
 export interface Level {
@@ -25,7 +28,7 @@ export interface Level {
 }
 
 /** A stretch of wall, for the few places a room isn't simply floor to ceiling all round. */
-export interface WallRun { from: P2; to: P2; y0: number; y1: number }
+export interface WallRun { from: P2; to: P2; y0: number; y1: number; /** No picture rail here. */ plain?: boolean }
 
 export interface Room extends Partial<Known> {
   id: string
@@ -42,6 +45,8 @@ export interface Room extends Partial<Known> {
   /** Where the roof cuts the ceiling: it starts `at` this height at the wall and climbs until it's flat. */
   slopes?: { side: 'left' | 'back' | 'front'; line: number }[]
   skirting?: boolean
+  /** The floor's finish (Home.finishes). */
+  carpet?: string
   pictureRail?: number
   /** No skirting along here: there's no floor. */
   void?: { x: [number, number]; z: [number, number] }
@@ -58,10 +63,23 @@ export interface Opening extends Known {
   /** Windows: where the uprights and crossbars are, as fractions. */
   uprights?: number[]
   crossbars?: number[]
-  /** Doors: which end it hangs from (0 or 1 along `near`), and how it stands. Degrees, + towards `near`. */
+  /** What's on the floor in the opening. */
+  carpet?: string
+  /** Doors: what it's called, which end it hangs from (0 or 1 along `near`), and how far it opens, in degrees, towards `near`. */
+  name?: string
   hinge?: 0 | 1
   open?: number
+  /** Shut when you arrive. */
+  shut?: boolean
+  /** It leads outdoors, so opening it lets daylight in (tools/bake gives each of these a light picture of its own). */
+  outside?: boolean
 }
+
+/** A hollow in a face: how far along, how high, how deep, with a curved top if it has a `rise`. */
+export interface Hollow { s: [number, number]; y: [number, number]; deep: number; rise?: number; finish?: string; tone?: Tone }
+
+/** A thing that stands in the house (src/home/things.ts knows how to make each kind). */
+export interface Thing extends Known { id: string; kind: 'tv-1990s'; layer: Block['layer']; at: P2; y: number; /** Degrees; 0 faces the street. */ yaw: number }
 
 /** A plain solid: a footprint and two heights. */
 export interface Block extends Known {
@@ -73,6 +91,9 @@ export interface Block extends Known {
   y0: number
   y1: number
   tone?: Tone
+  finish?: string
+  /** Hollows in its faces: niches, openings, panels. `from` and `to` are the ends of the face they're in. */
+  hollows?: { from: P2; to: P2; in: Hollow[] }[]
   /** You can stand on it. */
   step?: boolean
   /** You can walk through it. */
@@ -90,9 +111,14 @@ export interface Stairs extends Known {
   back: number
   winders: number
   top: number
+  /** The plaster under the last few steps starts here: behind it is another room, with a ceiling of its own. */
+  soffitFrom: number
 }
 
-export type Tone = 'wall' | 'floor' | 'ceiling' | 'trim' | 'stair' | 'outer' | 'roof' | 'grass' | 'paving' | 'road' | 'neighbour' | 'fitting'
+export type Tone = 'wall' | 'floor' | 'ceiling' | 'trim' | 'stair' | 'outer' | 'roof' | 'grass' | 'paving' | 'road' | 'neighbour' | 'fitting' | 'dark'
+
+/** Somebody's height in a year you can visit. */
+export interface Height { id: string; year: string; label: string; metres: number }
 
 export interface Home {
   id: string
@@ -102,7 +128,12 @@ export interface Home {
   rooms: Room[]
   openings: Opening[]
   blocks: Block[]
+  things: Thing[]
+  finishes: Record<string, Finish>
   stairs: Stairs
+  heights: Height[]
+  /** Where two rooms want the same bit of space (stairs over a ceiling). Light this room as if nothing were there. */
+  overlaps: { room: string; x: [number, number]; y: [number, number]; z: [number, number] }[]
   shell: { level: Level['id']; outline: P2[]; y0: number; y1: number }[]
   roof: { planes: { points: [number, number, number][]; edge: number[]; own: boolean }[]; gables: [number, number, number][][]; thickness: number }
   ground: { y: number; patches: { outline: P2[]; tone: Tone; lift: number }[] }

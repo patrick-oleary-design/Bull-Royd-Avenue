@@ -1,6 +1,6 @@
 # Bull Royd Avenue
 
-A house you can walk through in the browser, rebuilt from a floor plan, estate agent's photos and a screen recording of a virtual tour. This is the bare house: right shape, right size, no decor.
+A house you can walk through in the browser, rebuilt from a floor plan, estate agent's photos and a screen recording of a virtual tour. The house is the right shape and size. The living and dining room has its 1990s carpet, stonework and television; the other rooms are still bare plaster.
 
 ## Run it
 
@@ -14,16 +14,18 @@ npm run dev      # then open the address it prints
 | Control | What it does |
 | --- | --- |
 | Mouse, W A S D | Look, walk (Shift to hurry) |
+| E | Open or close the door you're looking at |
+| H | Change height: 1996, 2000 or today |
 | M | The plan from above; drag to turn it, scroll to zoom |
 | G | Colour everything by how we know it: plan, photo or guess |
 | Photo spots | Stand where each listing photo was taken |
-| Phone | Drag to look, thumb stick to walk |
+| Phone | Drag to look, thumb stick to walk, tap a door |
 
 | Script | What it does |
 | --- | --- |
 | `npm run build` | Checks the types and builds the site into `dist/` |
-| `npm run bake` | Works out the daylight again. Do this after changing the house (about two minutes; needs a C compiler) |
-| `npm run test:walk` | Walks every room, the stairs and the garden, and tries to get through the walls |
+| `npm run bake` | Works out the daylight again. Do this after changing the house (about six minutes; needs a C compiler) |
+| `npm run test:walk` | Walks every room, the stairs and the garden, goes through every door from all angles, and tries to get through the walls |
 | `npm run single` | One HTML file with everything in it |
 | `node tools/look.mjs <folder>` | Pictures of the model from every photo's viewpoint (after a build) |
 
@@ -33,9 +35,12 @@ npm run dev      # then open the address it prints
 src/homes/bull-royd-avenue/house.ts   The house, as data. Start here.
 src/home/types.ts                     The home file format, for any house
 src/home/build.ts                     Home file → surfaces
+src/home/things.ts                    Furniture any house could use (one television so far)
+src/interactions                      Press E, from Stuck in 28B
 src/world, src/player, src/ui         Drawing it, walking in it, the buttons
 tools/measure                         Heights from photos
 tools/bake                            Daylight
+tools/textures                        Carpet and stone, from pictures
 docs/MAKING.md                        How this was made, and what an app would need
 docs/MEASUREMENTS.md                  Every number, where it came from, what's still a guess
 ```

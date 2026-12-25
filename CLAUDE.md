@@ -17,7 +17,10 @@ Patrick's childhood home, rebuilt as a first-person walk in the browser. He'll a
 - Everything in it says how sure we are: `plan`, `photo` or `guess`. When Patrick confirms or corrects something, change that too.
 - When a photo and the plan disagree, the photo wins, with a note.
 - Surfaces belong to rooms (`Face.room`, `part`), so one room can change without its neighbour.
-- Light is baked: `npm run bake` after any change to the geometry. If you forget, the page notices and falls back to flat light.
+- What things are made of is a `finish` (`house.finishes`); textures come from `tools/textures`. Furniture any house could have goes in `src/home/things.ts`.
+- Usable things are wrapped in `<Interactable>`, as in 28B. Doors move in `src/world/hinges.ts`.
+- Don't name two files the same but for capitals: macOS can't tell them apart.
+- Light is baked: `npm run bake` after any change to the geometry, or to a finish's average colour. If you forget, the page notices and falls back to flat light.
 - Before saying it works: `npm run build`, `npm run test:walk`, and look at it (`tools/look.mjs`).
 
 ## Privacy
@@ -26,4 +29,4 @@ The repository is public, someone else lives there now, and it will hold family 
 
 ## Look
 
-Not chosen yet. The plain plaster and the neutral buttons are placeholders. Propose directions rather than inventing one.
+Not chosen yet, beyond realistic light and materials taken from real pictures. The plain plaster and the neutral buttons are placeholders. Propose directions rather than inventing one.

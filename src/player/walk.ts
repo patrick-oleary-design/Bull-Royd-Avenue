@@ -1,4 +1,5 @@
 import type { P2 } from '../home/types'
+import { inTheWay, leafLine, moveDoors, doors } from '../world/hinges'
 import { house, model } from '../world/model'
 
 /**
@@ -6,8 +7,10 @@ import { house, model } from '../world/model'
  * lines you slide along, floors and stairs are outlines you stand on.
  * Plain values, read and written every frame.
  */
-export const EYE = 1.6
-const RADIUS = 0.2
+/** Your eyes are a little below the top of your head: about 94% of the way up, child or adult. */
+export const eyeOf = (metres: number) => metres * 0.936
+const EYE = eyeOf(house.heights[house.heights.length - 1].metres)
+const RADIUS = 0.17
 const PACE = 1.55 // metres a second
 const STEP = 0.24 // the tallest thing you walk up without thinking
 const HEAD = 1.55
@@ -16,6 +19,8 @@ export const walk = {
   x: house.start.at[0], z: house.start.at[1],
   /** Your feet, and the height your eye is really at (it eases up and down the stairs). */
   y: house.ground.y, eye: house.ground.y + EYE,
+  /** How high your eyes are when you stand up straight, and what that's growing or shrinking to. */
+  tall: EYE, grow: EYE,
   yaw: (house.start.yaw * Math.PI) / 180, pitch: 0.07,
   lookYaw: (house.start.yaw * Math.PI) / 180, lookPitch: 0.07,
   vx: 0, vz: 0,
@@ -49,7 +54,6 @@ const floors: { p: P2[]; y: number }[] = []
   lines.push({ a: [s.x[1], s.start], b: [s.x[1], turn], y0: 0, y1: 2.55 })
   lines.push({ a: [s.x[1], turn], b: [edge, turn], y0: 1.62, y1: first + 1 })
   lines.push({ a: [edge, turn], b: [edge, well.z[1]], y0: first - 0.1, y1: first + 1 })
-  for (const o of house.openings) if (o.kind === 'door' && !o.open) lines.push({ a: o.near[0], b: o.near[1], y0: o.y[0], y1: o.y[1] })
 
   for (const st of model.steps) floors.push({ p: st.outline, y: st.y })
   for (const r of house.rooms) floors.push({ p: r.floorOutline ?? r.outline, y: house.levels.find((l) => l.id === r.level)!.floor })
@@ -69,10 +73,40 @@ export function floorAt(x: number, z: number, y: number) {
   return best
 }
 
+/** Doorways, and which way you go through them. */
+const doorways = house.openings.filter((o) => o.kind === 'door').map((o) => {
+  const [a, b] = o.near, [c, d] = o.far, w = Math.hypot(b[0] - a[0], b[1] - a[1]), along: P2 = [(b[0] - a[0]) / w, (b[1] - a[1]) / w]
+  return { at: [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4] as P2, along, through: [-along[1], along[0]] as P2, half: w / 2, y: o.y[0], door: doors.find((q) => q.id === o.id)! }
+})
+/** Make for a doorway a bit off centre and your feet sort it out, as they would. Without this you catch on every frame. */
+function aim(dt: number) {
+  const v = Math.hypot(walk.vx, walk.vz)
+  if (v < 0.2) return
+  for (const w of doorways) {
+    if (Math.abs(walk.y - w.y) > 0.4 || w.door.at < 0.5) continue
+    const rx = walk.x - w.at[0], rz = walk.z - w.at[1]
+    const across = rx * w.along[0] + rz * w.along[1], ahead = rx * w.through[0] + rz * w.through[1], go = walk.vx * w.through[0] + walk.vz * w.through[1]
+    if (Math.abs(ahead) > 0.75 || Math.abs(across) > w.half + 0.28 || Math.abs(go) < v * 0.75 || (ahead * go > 0 && Math.abs(ahead) > 0.15)) continue
+    const room = w.half - RADIUS - 0.04, over = Math.abs(across) - room * 0.5
+    if (over <= 0) continue
+    const slide = -Math.sign(across) * Math.min(over, v * 0.9 * dt)
+    walk.x += w.along[0] * slide; walk.z += w.along[1] * slide
+  }
+}
+
+/** How low the ceiling is, for ducking under the stairs. */
+function ceilingAt(x: number, z: number, y: number) {
+  for (const o of house.openings) if (o.kind !== 'window' && Math.abs(o.y[0] - y) < 0.4 && inside([o.near[0], o.near[1], o.far[1], o.far[0]], x, z)) return o.y[1]
+  for (const r of house.rooms) { const l = house.levels.find((q) => q.id === r.level)!; if (Math.abs(l.floor - y) < 0.4 && inside(r.outline, x, z)) return r.ceiling ?? l.ceiling }
+  return Infinity
+}
+
 function pushOut(p: { x: number; z: number }, y: number) {
+  // Doors first and walls after, so a closing door can nudge you but never through a wall
+  const moving = doors.filter(inTheWay).map((d): Line => { const [a, b] = leafLine(d); return { a, b, y0: d.y[0], y1: d.y[1] } })
   for (let pass = 0; pass < 4; pass++) {
     let moved = false
-    for (const l of lines) {
+    for (const l of [...moving, ...lines]) {
       if (l.y1 < y + STEP + 0.02 || l.y0 > y + HEAD) continue
       const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], q = dx * dx + dz * dz
       const t = q ? Math.min(1, Math.max(0, ((p.x - l.a[0]) * dx + (p.z - l.a[1]) * dz) / q)) : 0
@@ -90,10 +124,11 @@ export function look(dx: number, dy: number, speed = 0.0021) {
 
 /** Stand somewhere, all at once. */
 export function standAt(x: number, y: number, z: number, yaw: number, pitch = 0) {
-  Object.assign(walk, { x, y, z, eye: y + EYE, yaw, lookYaw: yaw, pitch, lookPitch: pitch, vx: 0, vz: 0 })
+  Object.assign(walk, { x, y, z, eye: y + walk.tall, yaw, lookYaw: yaw, pitch, lookPitch: pitch, vx: 0, vz: 0 })
 }
 
 export function step(dt: number) {
+  moveDoors(dt)
   const k = 1 - Math.exp(-22 * dt)
   walk.yaw += (walk.lookYaw - walk.yaw) * k
   walk.pitch += (walk.lookPitch - walk.pitch) * k
@@ -106,6 +141,7 @@ export function step(dt: number) {
   const e = 1 - Math.exp(-(l ? 9 : 12) * dt)
   walk.vx += ((-sin * f + cos * s) * pace - walk.vx) * e
   walk.vz += ((-cos * f - sin * s) * pace - walk.vz) * e
+  aim(dt)
   // Small steps, so nothing's thin enough to walk through
   const n = Math.max(1, Math.ceil((Math.hypot(walk.vx, walk.vz) * dt) / 0.05))
   for (let i = 0; i < n; i++) {
@@ -114,7 +150,9 @@ export function step(dt: number) {
     walk.x = p.x; walk.z = p.z
     walk.y = floorAt(walk.x, walk.z, walk.y)
   }
-  walk.eye += (walk.y + EYE - walk.eye) * (1 - Math.exp(-11 * dt))
+  walk.tall += (walk.grow - walk.tall) * (1 - Math.exp(-3.5 * dt))
+  const stand = Math.min(walk.y + walk.tall, ceilingAt(walk.x, walk.z, walk.y) - 0.1)
+  walk.eye += (stand - walk.eye) * (1 - Math.exp(-11 * dt))
 }
 
 /** Which room you're in, if any. */

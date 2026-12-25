@@ -56,6 +56,40 @@ A running record, so it can become a product: upload what you have, get back som
 
 One layout file as the source of truth; metres, with −Z as forward; baked light with an exposure for indoors; easing on look and walk; drag to look on a phone; a `?dev` door for tests; placeholder styling until there's a direction.
 
+## Stage 2: corrections, doors, heights, and the first room with decor (25 December 2026)
+
+**What went in:** a walk round by Patrick, two screenshots, four answers, a picture of a carpet and a picture of a stone fireplace.
+
+### What we did
+
+| | Step | How | In an app |
+| --- | --- | --- | --- |
+| 1 | **Take the corrections** | Each answer became one change in the home file | The questions list, with the answers wired to the parts they're about |
+| 2 | **Hang the doors** | Each leaf is made twice, shut and open, so it has the right light in both | Automatic from the plan |
+| 3 | **Light through doors** | The two outside doors each have a second, mostly empty, light picture: what opening them adds | Automatic |
+| 4 | **Heights** | A list of years and heights. Eyes are at 94% of height | Ask for it early. It's one number, and it changes everything |
+| 5 | **Measure the stonework** | Through the cameras solved in stage 1, from the same photos | The same point-marking bottleneck |
+| 6 | **Carpet from a picture** | Found the repeat by sliding the picture over itself, cut out two repeats, evened out the light | Automatic for patterns |
+| 7 | **Stone from a picture** | Took 16 real stone faces from the photo, relaid them in courses, added grit | Automatic for brick and stone, with a person to pick the look |
+| 8 | **The television** | Modelled in code as a "thing" any house can use | A library of period objects. This is where most of the feeling will come from |
+
+### What we learned
+
+1. **Walking finds what looking can't.** Patrick reported a bit of wall in the kitchen doorway. The obvious suspect, a box I'd guessed at, was innocent: it was a stray piece of the stairwell. Only a robot trying the doorway from 56 directions showed how bad it was (20 got through), and it now tests every door that way.
+2. **Doorways need help.** A real doorway is 35 cm wider than you and you never think about it. On a screen you catch on it. Easing people towards the middle of the doorway they're facing fixed it. Easing them towards *every* doorway nearby froze them between two.
+3. **One room with real materials does more than ten without.** A carpet and some stone, and the house has a decade.
+4. **The house of the photos and the house of the memory differ by paint.** The stone is in the 2025 photos, white. Shape came from the photo, material from memory and a picture found online. Expect that split everywhere: *where* from the evidence, *what* from the person.
+5. **Dark carpet darkens a room.** The light bounced off it, so the whole room had to be re-exposed. Decor isn't just paint on a surface.
+6. **People answer the question they noticed.** Two questions in one got one answer. Ask one thing at a time.
+
+### Choices
+
+| Choice | Why | Instead |
+| --- | --- | --- |
+| Materials live in the home file (`finishes`), and rooms and blocks name one | The same carpet can go in another room, and another year can name another carpet | Painting each surface by hand |
+| Decor went straight onto the house, with no years yet | One room in one era doesn't need a system. A second one will | Building the eras system first |
+| The carpet and stone are baked into the light | Real bounce, real shadows under the shelves and behind the set | Lit live: flatter, but free to change |
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.
@@ -68,4 +102,4 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 
 ### How eras could work (proposal, not built)
 
-An era is a list of changes laid over the bare house: `1994: living-room walls → this wallpaper; arch → bricked up; front-door → the old wooden one; add: sofa, here`. A moment is an era plus a time of day, people and something that happens. The house never gets copied, so a correction to a wall fixes every year at once. The cost: light is baked, so each era needs its own light picture (about 1 MB and two minutes).
+An era is a list of changes laid over the bare house: `1994: living-room walls → this wallpaper; arch → bricked up; front-door → the old wooden one; add: sofa, here`. A moment is an era plus a time of day, people and something that happens. The house never gets copied, so a correction to a wall fixes every year at once. The cost: light is baked, so each era needs its own light picture (about 1.7 MB and six minutes).

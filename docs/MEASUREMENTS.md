@@ -25,24 +25,39 @@
 | The stair window is beside the straight flight | It's in the corner, over the turn | Moved 65 cm |
 | The landing reaches the edge of the stairs | There's a gap you can see down through, and two newel posts | Landing edge moved in 38 cm |
 | The bathroom door is hinged on the left | Hinges on the right | Right |
+| The dining room door opens into the hall | It sits flush on the dining room side | Opens into the dining room |
+| The kitchen door is 69 cm wide | Its edges are further apart | 74 cm |
 
 The bedroom 3 depth is the one to check: the plan's 2.27 m may have been measured with a laser.
 
-## Questions for Patrick
+## The stonework
 
-**The house**
-1. The hall's side wall has a framed white panel above the bottom stairs. A blocked-up window, a meter cupboard, something else?
-2. The cupboard under the stairs, off the kitchen: how tall was it inside, and how tall was its door?
-3. Was there a boxed-in bit in the kitchen ceiling, over the door to the hall? The top stairs need the space.
-4. What was outside the kitchen's side door? Steps? How many?
-5. Was there a loft hatch, and where?
+Measured from the two living room photos, the same way as the heights: each corner is where a line from the camera meets the floor or the face of the stone.
 
-**What was different in 2001**
-6. Was the wall between the living and dining rooms already knocked through?
-7. Were the fitted wardrobes in bedroom 1, and the cupboard in bedroom 2, there?
-8. Were the bathroom and toilet separate, and laid out the same way?
-9. Was the garage there? The hedges, the garden walls, the fence?
-10. Which bedroom was yours?
+| | Size |
+| --- | --- |
+| Front fireplace | 1.36 m wide, 0.92 m high to the top of the shelf; two arched niches 18 cm wide |
+| Back fireplace | 1.72 m wide, 0.91 m high; the same niches |
+| Low unit beside it | 90 cm wide, 40 cm high, with an opening |
+| Corner unit by the window | 40 cm high; its front bends twice. The least certain shape |
+
+## Patrick's answers (25 December 2026)
+
+- The framed panel in the hall wasn't anything he remembers: removed
+- No boxed-in bit in the kitchen ceiling: removed. (The stairs do cross the very corner of it, by 8 cm. See `overlaps` in `house.ts`.)
+- The side door opens onto the alley between the house and the garage
+- In 2001 the living and dining rooms were already knocked through, the garage was there, and so were bedroom 1's wardrobes. Bedroom 2's cupboard wasn't: removed
+- The stone in the living room was there, unpainted. The carpet was navy with gold fleurs-de-lis, in both halves of the room
+
+## Still to ask
+
+1. The cupboard under the stairs, off the kitchen: was it there? Its door looks old in the tour, so it's in for now
+2. What was in the two fireplaces? They're blank stone. The marble, the brass fire and the blocked-up front look later
+3. Did the stone at the back look like the front?
+4. The television: how big, what make, black or wood-effect? Video recorder in the opening of the low unit?
+5. How many steps down from the side door?
+6. Was there a loft hatch, and where?
+7. Which bedroom was yours?
 
 ## What would help most
 
@@ -50,4 +65,3 @@ The bedroom 3 depth is the one to check: the plan's 2.27 m may have been measure
 2. **Home video**, even seconds. It shows how rooms joined up, and it has sound.
 3. **One real measurement.** A height mark on a door frame, a piece of furniture you still own that stood against a wall. One known size checks everything else.
 4. **Who remembers what.** Parents and siblings walking round the model and saying what's wrong is worth more than another photo.
-5. **Your height in the years you'd like to visit.** The camera is an adult's, 1.6 m. A six-year-old's is about 1.05 m, and the house will feel very different.

@@ -8,6 +8,10 @@ interface State {
   /** Colour every surface by how we know it. */
   sure: boolean
   room: string | null
+  /** What you'd use if you pressed E, and what that would do. */
+  using: { id: string; label: string } | null
+  /** Which of the house's heights you are (Home.heights). */
+  height: string
   set: (s: Partial<Omit<State, 'set'>>) => void
 }
-export const useStore = create<State>((set) => ({ started: false, plan: false, sure: false, room: null, set }))
+export const useStore = create<State>((set) => ({ started: false, plan: false, sure: false, room: null, using: null, height: 'today', set }))

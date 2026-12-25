@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { useStore } from '../store'
 import { house } from '../world/model'
-import { look, roomAt, step, walk } from './walk'
+import { eyeOf, look, roomAt, step, walk } from './walk'
 
 const plan = { turn: 0, tilt: 0.62, far: 15 }
 const middle = new Vector3(3, 0, 3.6)
@@ -63,7 +63,9 @@ export function Player() {
       if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix() }
       return
     }
+    walk.grow = eyeOf(house.heights.find((h) => h.id === s.height)!.metres)
     if (s.started) step(Math.min(dt, 0.05))
+    else { walk.tall = walk.grow; walk.eye = walk.y + walk.tall }
     const fov = tall ? 78 : 64
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
     camera.position.set(walk.x, walk.eye, walk.z)

@@ -9,8 +9,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, 'bake/out/walk.mjs')
 mkdirSync(dirname(out), { recursive: true })
-await build({ stdin: { contents: `export * from '../src/player/walk'; export { house } from '../src/world/model'`, resolveDir: here, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error' })
-const { walk, step, roomAt, standAt, floorAt, house } = await import(pathToFileURL(out).href)
+await build({ stdin: { contents: `export * from '../src/player/walk'; export { house } from '../src/world/model'; export * from '../src/world/hinges'`, resolveDir: here, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error' })
+const { walk, step, roomAt, standAt, floorAt, eyeOf, house, doors, doorCalled, useDoor, doorLabel } = await import(pathToFileURL(out).href)
 const DT = 1 / 60
 /** Head for a point until you're there or stuck. */
 function go(x, z, near = 0.16) {
@@ -24,13 +24,19 @@ function go(x, z, near = 0.16) {
   }
   walk.keys.clear(); return false
 }
+/** Stand still while the doors move. */
+const wait = (s) => { for (let i = 0; i < s * 60; i++) step(DT) }
+const set = (id, open) => { const d = doorCalled(id); if (!!d.wants !== open) useDoor(d); wait(1) }
 let bad = 0
 const say = (ok, what) => { if (!ok) bad++; console.log(ok ? '  ok ' : 'FAIL ', what, ok ? '' : `(stopped at ${walk.x.toFixed(2)}, ${walk.z.toFixed(2)}, up ${walk.y.toFixed(2)})`) }
 const tour = (name, points, room, y) => { const got = points.every(([x, z]) => go(x, z)); say(got && (roomAt()?.id ?? 'outside') === room && Math.abs(walk.y - y) < 0.02, name) }
 const UP = house.levels[1].floor, IN = house.levels[0].floor, OUT = house.ground.y
 standAt(house.start.at[0], OUT, house.start.at[1], 0)
 tour('drive to the front steps', [[-1.3, 11.5], [0.3, 9], [0.5, 8.05]], 'outside', OUT)
-tour('up the steps and into the porch', [[1.7, 8.0], [1.66, 7.0]], 'porch', IN)
+say(go(1.7, 8.0) && !go(1.66, 7.0), 'the front door is shut when you arrive')
+say(doorLabel(doorCalled('front-door')) === 'Open the front door', 'and says so')
+set('front-door', true)
+tour('open it, and into the porch', [[1.66, 7.0]], 'porch', IN)
 tour('into the hall', [[1.66, 5.6]], 'hall', IN)
 tour('dining room', [[1.7, 3.35], [2.9, 3.33]], 'dining', IN)
 tour('through the arch to the living room', [[4, 3.4], [4, 5.5]], 'living', IN)
@@ -45,6 +51,49 @@ tour('bedroom 2', [[1.74, 2.3], [1.74, 4.28], [3.2, 4.4], [4, 5.5]], 'bedroom-2'
 tour('bedroom 3', [[2.7, 4.28], [1.72, 4.25], [1.66, 5.6]], 'bedroom-3', UP)
 tour('back down to the hall', [[1.66, 4.3], [1.6, 3.0], [0.85, 2.95], [0.33, 2.98], [0.4, 3.6], [0.4, 5.6]], 'hall', IN)
 tour('out, and round the side to the back garden', [[1.5, 5.9], [1.66, 6.6], [1.66, 8.0], [0.4, 8.6], [-0.95, 8.6], [-0.95, -0.8], [2.5, -5]], 'outside', OUT)
+// Every door: through it both ways from all sorts of angles when it's open, and never when it's shut
+{
+  let tried = 0, through = 0; const worst = []
+  for (const d of doors) {
+    const o = house.openings.find((q) => q.id === d.id), [a, b] = o.near, [e, f] = o.far, w = Math.hypot(b[0] - a[0], b[1] - a[1])
+    const c = [(a[0] + b[0] + e[0] + f[0]) / 4, (a[1] + b[1] + e[1] + f[1]) / 4], al = [(b[0] - a[0]) / w, (b[1] - a[1]) / w], th = [-al[1], al[0]]
+    set(d.id, true)
+    let mine = 0, n = 0
+    for (const side of [1, -1]) for (const off of [-0.3, -0.15, 0, 0.15, 0.3]) for (const deg of [-25, 0, 25]) {
+      const x = c[0] + th[0] * side * 0.62 + al[0] * off, z = c[1] + th[1] * side * 0.62 + al[1] * off
+      const y = floorAt(x, z, o.y[0] + 0.05), head = Math.atan2(th[0] * side, th[1] * side) + (deg * Math.PI) / 180
+      const lands = off - side * 0.62 * Math.tan((deg * Math.PI) / 180) * (al[0] * Math.cos(Math.atan2(th[0] * side, th[1] * side)) - al[1] * Math.sin(Math.atan2(th[0] * side, th[1] * side))) * side
+      if (Math.abs(lands) > w / 2 - 0.02) continue // that's aimed at the wall
+      // Can you stand there at all? (Some doors have a wall or worktop close by.)
+      standAt(x, y, z, head); step(DT); if (Math.hypot(walk.x - x, walk.z - z) > 0.05) continue
+      n++; walk.keys.add('KeyW'); let got = false
+      for (let i = 0; i < 150 && !got; i++) { step(DT); got = ((walk.x - c[0]) * th[0] + (walk.z - c[1]) * th[1]) * side < -0.25 }
+      walk.keys.clear(); if (got) mine++; else if (process.env.WHY) console.log('   ', d.id, 'side', side, 'off', off, 'deg', deg, 'lands', lands.toFixed(2), 'stopped', walk.x.toFixed(2), walk.z.toFixed(2))
+    }
+    tried += n; through += mine; if (mine < n) worst.push(`${d.id} ${mine}/${n}`)
+    set(d.id, false)
+    standAt(c[0] + th[0] * 0.5, floorAt(c[0] + th[0] * 0.5, c[1] + th[1] * 0.5, o.y[0] + 0.05), c[1] + th[1] * 0.5, 0)
+    say(!go(c[0] - th[0] * 0.5, c[1] - th[1] * 0.5, 0.12), `${d.name}: shut means shut`)
+    set(d.id, !d.startsShut)
+  }
+  say(through / tried > 0.95, `through doorways at an angle: ${through} of ${tried}${worst.length ? ` (${worst.join(', ')})` : ''}`)
+}
+// Shutting a door on yourself nudges you, and never leaves you in the wall
+{
+  let odd = 0
+  for (const d of doors) for (const t of [0.2, 0.5, 0.8]) for (const s of [-0.15, 0.1, 0.3]) {
+    set(d.id, true)
+    const o = house.openings.find((q) => q.id === d.id)
+    const x = d.hinge[0] + d.along[0] * d.width * t - d.out[0] * s, z = d.hinge[1] + d.along[1] * d.width * t - d.out[1] * s, y = floorAt(x, z, o.y[0] + 0.05)
+    standAt(x, y, z, 0); set(d.id, false); wait(0.5)
+    if (Math.hypot(walk.x - x, walk.z - z) > 0.9 || walk.y < y - 0.4) { odd++; console.log('   ', d.id, t, s, walk.x - x, walk.z - z) }
+  }
+  say(odd === 0, 'shutting any door on yourself is harmless')
+  for (const d of doors) set(d.id, true)
+}
+// Three heights
+for (const h of house.heights) { walk.grow = eyeOf(h.metres); standAt(4, IN, 5, 0); wait(3); say(Math.abs(walk.eye - eyeOf(h.metres)) < 0.01, `${h.year}, ${h.label}: eyes at ${walk.eye.toFixed(2)} m`) }
+standAt(0.4, IN, 1.9, 0); say(go(0.4, 2.9) && walk.eye < 1.6, `ducking under the stairs (eyes at ${walk.eye.toFixed(2)} m)`)
 // Things you mustn't be able to do
 const blocked = (name, from, to, up) => { standAt(from[0], floorAt(from[0], from[1], up + 0.1), from[1], 0); say(!go(...to, 0.12), name) }
 blocked('can’t walk through the front wall', [3, 9], [3, 6], OUT)

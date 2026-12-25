@@ -1,30 +1,33 @@
 import { useLoader, useThree } from '@react-three/fiber'
-import { useMemo } from 'react'
-import { BufferAttribute, BufferGeometry, Color, FrontSide, MeshBasicMaterial, NoColorSpace, ShapeUtils, SRGBColorSpace, TextureLoader, Vector2 } from 'three'
+import { useEffect, useMemo, useRef } from 'react'
+import { BufferAttribute, BufferGeometry, Color, RepeatWrapping, ShapeUtils, SRGBColorSpace, TextureLoader, Vector2, type Group } from 'three'
 import { triangles, type Face, type Layer } from '../home/build'
 import { TONES } from '../home/tones'
 import type { Sure } from '../home/types'
+import { solid } from '../interactions/registry'
 import { useStore } from '../store'
 import { house, lightMatches, model } from './model'
+import { lightFiles, plaster } from './surface'
 
 const LAYERS: Layer[] = ['ground', 'groundTop', 'first', 'firstTop', 'roof', 'out']
 export const SURE_COLOUR: Record<Sure, string> = { plan: '#e9e5dd', photo: '#8fb4c9', guess: '#e58a4e' }
 
-/** One mesh per layer, so the plan can lift the lid off. Colour is per corner; light comes from the picture. */
-function geometry(layer: Layer) {
-  const m = triangles(model.faces, model.atlas, (f: Face) => f.layer === layer)
+/** One mesh per layer and finish, so the plan can lift the lid off. Colour is per corner; light comes from the picture. */
+function geometry(layer: Layer, finish?: string) {
+  const m = triangles(model.faces, model.atlas, (f: Face) => f.layer === layer && f.finish === finish)
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(m.position, 3))
   g.setAttribute('uv', new BufferAttribute(m.uv, 2))
   g.setIndex(new BufferAttribute(m.index, 1))
+  if (finish) { const { size, fit } = house.finishes[finish]; g.setAttribute('place', new BufferAttribute(fit ? m.fit : m.place.map((v, i) => v / size[i % 2]), 2)) }
   const paint = (of: (f: Face) => string) => {
     const c = new Float32Array(m.face.length * 3), k = new Color()
     m.face.forEach((fi, i) => k.set(of(model.faces[fi])).toArray(c, i * 3))
     return new BufferAttribute(c, 3)
   }
   // With no light picture to go by, shade by which way things face
-  const plain = (f: Face) => { const k = new Color(TONES[f.tone]).multiplyScalar(0.72 + 0.22 * f.n[1] + 0.1 * f.n[2] - 0.05 * f.n[0]); return `#${k.getHexString()}` }
-  const tone = paint((f) => (lightMatches ? TONES[f.tone] : plain(f)))
+  const plain = (f: Face) => { const k = new Color(f.colour ?? TONES[f.tone]).multiplyScalar(0.72 + 0.22 * f.n[1] + 0.1 * f.n[2] - 0.05 * f.n[0]); return `#${k.getHexString()}` }
+  const tone = paint((f) => (lightMatches ? f.colour ?? TONES[f.tone] : plain(f)))
   const sure = paint((f) => (f.layer === 'out' ? TONES[f.tone] : SURE_COLOUR[f.sure]))
   g.setAttribute('color', tone)
   return { g, tone, sure }
@@ -55,19 +58,27 @@ function lid(outline: [number, number][], rooms: [number, number][][], y: number
 }
 
 export function House() {
-  const texture = useLoader(TextureLoader, `${import.meta.env.BASE_URL}bake/light.png`)
-  const max = useThree((s) => s.gl.capabilities.getMaxAnisotropy())
+  const pictures = useLoader(TextureLoader, lightFiles)
   const plan = useStore((s) => s.plan), sure = useStore((s) => s.sure)
-  const parts = useMemo(() => LAYERS.map((l) => ({ layer: l, ...geometry(l) })), [])
+  const names = Object.keys(house.finishes)
+  const finishes = useLoader(TextureLoader, names.map((n) => `${import.meta.env.BASE_URL}textures/${house.finishes[n].file}`))
+  const max = useThree((s) => s.gl.capabilities.getMaxAnisotropy())
+  const parts = useMemo(() => LAYERS.flatMap((layer) => [undefined, ...names].filter((n) => model.faces.some((f) => f.layer === layer && f.finish === n)).map((finish) => ({ key: `${layer}-${finish}`, layer, finish, ...geometry(layer, finish) }))), []) // eslint-disable-line
   const cuts = useMemo(() => ({ ground: cutTop('ground'), first: cutTop('first') }), [])
   const nextDoor = useMemo(() => { const b = house.blocks.find((q) => q.id === 'next-door')!; return lid(b.outline, [], b.y1 + 0.02) }, [])
-  const material = useMemo(() => {
-    texture.colorSpace = lightMatches ? SRGBColorSpace : NoColorSpace
-    texture.generateMipmaps = false
-    texture.minFilter = texture.magFilter // no smaller versions: they'd blur one patch into the next
-    texture.anisotropy = max
-    return new MeshBasicMaterial({ map: lightMatches ? texture : null, vertexColors: true, side: FrontSide })
-  }, [texture, max])
+  const material = useMemo(() => plaster(pictures), [pictures])
+  const made = useMemo(() => Object.fromEntries(names.map((n, i) => {
+    const t = finishes[i]
+    t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = max; t.needsUpdate = true
+    return [n, plaster(pictures, { finish: t })]
+  })), [pictures, finishes, max]) // eslint-disable-line
+  Object.values(made).forEach((m) => { m.uniforms.bare.value = sure ? 1 : 0 })
+  const walls = useRef<Group>(null)
+  useEffect(() => {
+    const mine = walls.current?.children.filter((c) => c.name) ?? []
+    mine.forEach((m) => solid.add(m))
+    return () => mine.forEach((m) => solid.delete(m))
+  }, [])
   useMemo(() => parts.forEach((p) => p.g.setAttribute('color', sure ? p.sure : p.tone)), [parts, sure])
   const show = (l: Layer) => {
     if (!plan) return true
@@ -75,8 +86,8 @@ export function House() {
     return l !== 'firstTop' && l !== 'roof'
   }
   return (
-    <group>
-      {parts.map((p) => <mesh key={p.layer} geometry={p.g} material={material} visible={show(p.layer)} />)}
+    <group ref={walls}>
+      {parts.map((p) => <mesh key={p.key} name={p.key} geometry={p.g} material={p.finish ? made[p.finish] : material} visible={show(p.layer)} />)}
       {plan && <mesh geometry={cuts[plan]}><meshBasicMaterial color="#4a4640" /></mesh>}
       {plan && <mesh geometry={nextDoor}><meshBasicMaterial color="#a39d92" /></mesh>}
     </group>

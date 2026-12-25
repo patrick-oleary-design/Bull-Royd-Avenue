@@ -4,6 +4,8 @@ import { NoToneMapping } from 'three'
 import { Player } from './player/Player'
 import { Hud } from './ui/Hud'
 import { Stick } from './ui/Stick'
+import { InteractionManager } from './interactions/InteractionManager'
+import { Doors } from './world/Doors'
 import { House } from './world/House'
 import { Sky } from './world/Sky'
 import { exposeForTesting } from './dev'
@@ -20,7 +22,8 @@ export function App() {
         frameloop={location.search.includes('still') ? 'never' : 'always'}
       >
         <Sky />
-        <Suspense fallback={null}><House /></Suspense>
+        <Suspense fallback={null}><House /><Doors /></Suspense>
+        <InteractionManager />
         <Player />
       </Canvas>
       <Stick />

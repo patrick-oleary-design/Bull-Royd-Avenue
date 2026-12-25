@@ -75,16 +75,20 @@ static V around(V n, float a, float r) { V t = fabsf(n.y) < .9f ? unit(cross(n, 
   float z = sqrtf(fmaxf(0, 1 - r * r)); return unit(add(add(mul(t, cosf(a) * r), mul(b, sinf(a) * r)), mul(n, z))); }
 static V sky(V d) { float t = fmaxf(0, d.y); t = sqrtf(t); return add(mul(skyLo, 1 - t), mul(skyHi, t)); }
 static float lit(V p, V n, uint64_t *s) { float c = dot(n, sun); if (c <= 0) return 0; V d = around(sun, 6.2831853f * rnd(s), .02f * sqrtf(rnd(s))); float f = 1e9; return trace(p, d, &f, 1) < 0 ? c : 0; }
-static int *where, *chart, W, H, pass, passes; static V *E, *B; static uint8_t *good; static float *direct;
+static int *where, *chart, W, H, pass, passes; static V *E, *B; static uint8_t *good, *real; static float *direct, *first;
 static void *work(void *arg) { (void)arg;
   for (;;) { pthread_mutex_lock(&lock); int from = nextRow; nextRow += 512; pthread_mutex_unlock(&lock); if (from >= nx) return 0;
     for (int i = from; i < nx && i < from + 512; i++) { Tex *x = &X[i]; uint64_t s = 88172645463325252ull ^ ((uint64_t)(i + 1) * 0x9E3779B97F4A7C15ull) ^ ((uint64_t)pass << 40); for (int k = 0; k < 4; k++) rnd(&s);
       int bounce = x->n.x < 5; V n = x->n; if (!bounce) n.x -= 10; /* bake.mjs adds 10 where the bounced light can be filled in from the neighbours */
       V o = add(x->p, mul(n, .0012f)); int at = where[i];
-      if (pass < 0) { if (dot(n, sun) <= 0) continue; /* nine looks at the sun, and a hundred on the edge of a shadow */
-        int m = 9; float all = 0, top = m * dot(n, sun);
-        for (int k = 0; k < m; k++) { V p = add(o, add(mul(x->du, (k % 3 - 1) * 1.2f), mul(x->dv, (k / 3 - 1) * 1.2f))); all += lit(p, n, &s); }
-        if (all > 1e-6f && all < top * .999f) { all = 0; m = 96; for (int k = 0; k < m; k++) { V p = add(o, add(mul(x->du, (rnd(&s) - .5f) * 1.6f), mul(x->dv, (rnd(&s) - .5f) * 1.6f))); all += lit(p, n, &s); } }
+      if (pass < 0) { float c = dot(n, sun); if (c <= 0) continue;
+        if (pass == -2) { float all = 0; /* nine looks at the sun, a little wider than the texel */
+          for (int k = 0; k < 9; k++) { V p = add(o, add(mul(x->du, (k % 3 - 1) * 1.2f), mul(x->dv, (k / 3 - 1) * 1.2f))); all += lit(p, n, &s); }
+          direct[at] = all / 9; continue; }
+        /* near the edge of a shadow, look again, properly: the eye is very good at edges */
+        int px = at % W, py = at / W, edge = 0; for (int dy = -3; dy <= 3 && !edge; dy++) for (int dx = -3; dx <= 3; dx++) { int u = px + dx, w = py + dy; if (u < 0 || w < 0 || u >= W || w >= H || chart[w * W + u] != chart[at] || !real[w * W + u]) continue; float q = first[w * W + u] / c; if (q > .002f && q < .998f) { edge = 1; break; } if (fabsf(first[w * W + u] - first[at]) > c * .01f) { edge = 1; break; } }
+        if (!edge) continue; float all = 0; int m = 220; float jx = rnd(&s), jy = rnd(&s);
+        for (int k = 0; k < m; k++) { float a = fmodf(jx + k * .7548776662f, 1) + rnd(&s) * .02f, b = fmodf(jy + k * .5698402910f, 1) + rnd(&s) * .02f; V p = add(o, add(mul(x->du, (a - .5f) * 2.2f), mul(x->dv, (b - .5f) * 2.2f))); all += lit(p, n, &s); }
         direct[at] = all / m; continue; }
       if (!bounce) continue;
       int rays = pass == passes - 1 ? spp : spp / 4 > 48 ? spp / 4 : 48, back = 0; V sum = v(0, 0, 0); float jx = rnd(&s), jy = rnd(&s);
@@ -104,7 +108,8 @@ int main(int c, char **a) {
   for (int i = 0; i < nt; i++) { float r[18]; if (fread(r, 4, 18, f) != 18) return 1; V p = v(r[0], r[1], r[2]), q = v(r[3], r[4], r[5]), s = v(r[6], r[7], r[8]); T[i].a = p; T[i].e1 = sub(q, p); T[i].e2 = sub(s, p); T[i].n = unit(cross(T[i].e1, T[i].e2)); T[i].col = v(r[9], r[10], r[11]); memcpy(T[i].uv, r + 12, 24); I[i] = i; C[i] = mul(add(p, add(q, s)), 1 / 3.f); }
   if (fread(X, sizeof(Tex), nx, f) != (size_t)nx || fread(where, 4, nx, f) != (size_t)nx || fread(chart, 4, px, f) != (size_t)px) return 1; fclose(f);
   N[0].left = 0; N[0].count = nt; bound(&N[0]); split(0);
-  pass = -1; run();
+  real = calloc(px, 1); for (int i = 0; i < nx; i++) real[where[i]] = 1;
+  first = calloc(px, 4); pass = -2; run(); memcpy(first, direct, 4 * px); pass = -1; run();
   uint8_t *g2 = malloc(px); V *b2 = malloc(sizeof(V) * px);
   for (pass = 0; pass < passes; pass++) { run(); if (pass == passes - 1) break;
     /* fill the gaps from the same patch, soften, and add the sun back: that's what the next pass sees */

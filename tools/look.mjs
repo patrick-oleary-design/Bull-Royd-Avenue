@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url)
 let pw; try { pw = require('playwright') } catch { pw = require(join(execSync('npm root -g').toString().trim(), 'playwright')) }
 export const serve = (dir) => new Promise((ok) => {
   const s = createServer((q, r) => { let p = join(dir, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html'; if (!existsSync(p)) { r.writeHead(404); return r.end() }
-    r.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' }[extname(p)] ?? 'application/octet-stream' }); r.end(readFileSync(p)) }).listen(0, () => ok({ url: `http://localhost:${s.address().port}/`, close: () => s.close() }))
+    r.writeHead(200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' }[extname(p)] ?? 'application/octet-stream' }); r.end(readFileSync(p)) }).listen(0, () => ok({ url: `http://localhost:${s.address().port}/`, close: () => s.close() }))
 })
 export const open = async (url, size) => {
   const b = await pw.chromium.launch({ executablePath: ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync), args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })

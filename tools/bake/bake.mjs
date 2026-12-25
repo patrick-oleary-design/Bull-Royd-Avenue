@@ -1,7 +1,8 @@
 /**
  * Works out the daylight in the house and saves it as one picture.
- *   npm run bake            (about three minutes on two cores)
+ *   npm run bake            (about six minutes on two cores)
  *   npm run bake -- 32      a quick, grainy one
+ * Then again with each outside door open, saving only what that adds.
  * Needs a C compiler: on a Mac, `xcode-select --install` once.
  */
 import { build } from 'esbuild'
@@ -17,7 +18,7 @@ const samples = Number(process.argv[2] ?? 400)
 
 await build({ entryPoints: [join(here, 'scene.ts')], bundle: true, platform: 'node', format: 'esm', outfile: join(tmp, 'scene.mjs'), logLevel: 'error' })
 const { house, buildHome, triangles, fingerprint, TONES, sunDirection } = await import(pathToFileURL(join(tmp, 'scene.mjs')).href + `?${Date.now()}`)
-const { faces, atlas } = buildHome(house), mesh = triangles(faces, atlas)
+const { faces, atlas, doors } = buildHome(house), mesh = triangles(faces, atlas)
 const lin = (h) => [1, 3, 5].map((i) => ((parseInt(h.slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4)
 
 // A bright morning at the start of spring, 21 March, 10:15
@@ -37,29 +38,40 @@ faces.forEach((f, fi) => {
     where.push(fi, cx + i, cy + j)
   }
 })
-const nt = mesh.index.length / 3, nx = texels.length / 12
+const nx = texels.length / 12
 const [W, H] = atlas
-const head = new Int32Array([nt, nx, W, H]), tris = new Float32Array(nt * 18)
-for (let t = 0; t < nt; t++) {
-  for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) tris[t * 18 + k * 3 + c] = mesh.position[mesh.index[t * 3 + k] * 3 + c]
-  for (let k = 0; k < 3; k++) { const i = mesh.index[t * 3 + k]; tris[t * 18 + 12 + k * 2] = mesh.uv[i * 2] * W; tris[t * 18 + 13 + k * 2] = mesh.uv[i * 2 + 1] * H }
-  tris.set(lin(TONES[faces[mesh.face[mesh.index[t * 3]]].tone]), t * 18 + 9)
-}
 const spot = new Int32Array(nx), charts = new Int32Array(W * H).fill(-1)
 for (let i = 0; i < nx; i++) spot[i] = where[i * 3 + 2] * W + where[i * 3 + 1]
 faces.forEach((f, fi) => { const [cx, cy, w, h] = f.chart; for (let j = 0; j < h; j++) charts.fill(fi, (cy + j) * W + cx, (cy + j) * W + cx + w) })
-writeFileSync(join(tmp, 'scene.bin'), Buffer.concat([head, new Float32Array(env), tris, new Float32Array(texels), spot, charts].map((a) => Buffer.from(a.buffer))))
-console.log(`${faces.length} surfaces, ${nt} triangles, ${nx} texels, ${samples} samples; sun ${sun.map((v) => v.toFixed(2))}`)
+// Doors don't cast shadows (they move), except the ones to the outside, which keep the daylight out until they're opened
+const lost = new Set()
+for (const q of house.overlaps) for (let i = 0; i < nx; i++) {
+  const [x, y, z] = [texels[i * 12], texels[i * 12 + 1], texels[i * 12 + 2]]
+  if (faces[where[i * 3]].room === q.room && x > q.x[0] && x < q.x[1] && y > q.y[0] && y < q.y[1] && z > q.z[0] && z < q.z[1]) lost.add(i)
+}
 execFileSync(process.env.CC ?? 'cc', ['-O3', '-march=native', '-ffast-math', join(here, 'light.c'), '-o', join(tmp, 'light'), '-lm', '-lpthread'])
-console.time('light')
-execFileSync(join(tmp, 'light'), [join(tmp, 'scene.bin'), join(tmp, 'light.bin'), String(samples)], { stdio: 'inherit' })
-console.timeEnd('light')
+console.log(`${faces.length} surfaces, ${nx} texels, ${samples} samples; sun ${sun.map((v) => v.toFixed(2))}`)
 
+/** The whole atlas, lit, with one outside door open or none. */
+function shine(openDoor) {
+const solid = triangles(faces, atlas, (f) => f.layer !== 'open' && (f.layer !== 'shut' || doors.some((d) => d.outside && d.id === f.room && d.id !== openDoor)))
+const nt = solid.index.length / 3, head = new Int32Array([nt, nx, W, H]), tris = new Float32Array(nt * 18)
+for (let t = 0; t < nt; t++) {
+  for (let k = 0; k < 3; k++) {
+    const i = solid.index[t * 3 + k]
+    for (let c = 0; c < 3; c++) tris[t * 18 + k * 3 + c] = solid.position[i * 3 + c]
+    tris[t * 18 + 12 + k * 2] = solid.uv[i * 2] * W; tris[t * 18 + 13 + k * 2] = solid.uv[i * 2 + 1] * H
+  }
+  const f = faces[solid.face[solid.index[t * 3]]]
+  tris.set(lin(f.finish ? house.finishes[f.finish].average : f.colour ?? TONES[f.tone]), t * 18 + 9)
+}
+writeFileSync(join(tmp, 'scene.bin'), Buffer.concat([head, new Float32Array(env), tris, new Float32Array(texels), spot, charts].map((a) => Buffer.from(a.buffer))))
+execFileSync(join(tmp, 'light'), [join(tmp, 'scene.bin'), join(tmp, 'light.bin'), String(samples)], { stdio: 'inherit' })
 const raw = readFileSync(join(tmp, 'light.bin')), light = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4)
 const bounce = new Float32Array(W * H * 3), direct = new Float32Array(W * H), ok = new Uint8Array(W * H)
 for (let i = 0; i < nx; i++) {
   const p = spot[i], sampled = texels[i * 12 + 3] < 5
-  if (sampled && !light[p * 5 + 4]) continue // it's inside something: nobody will see it, and it would darken its neighbours
+  if (lost.has(i) || (sampled && !light[p * 5 + 4])) continue // it's inside something: nobody will see it, and it would darken its neighbours
   ok[p] = sampled ? 1 : 2; direct[p] = light[p * 5 + 3]
   for (let c = 0; c < 3; c++) bounce[p * 3 + c] = light[p * 5 + c]
 }
@@ -108,7 +120,7 @@ for (const f of faces) {
     good = now; if (!any) break
   }
   // Outside is exposed for the sun. Inside opens up the shadows, as your eyes would
-  const expose = f.inside ? (e) => 0.92 * (Math.max(0, e) + 0.02) ** 0.56 : (e) => 0.1 * (e + 0.5)
+  const expose = f.inside ? (e) => 1.1 * (Math.max(0, e) + 0.02) ** 0.56 : (e) => 0.1 * (e + 0.5)
   for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
     const q = Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i)), p = (cy + j) * W + cx + i
     for (let c = 0; c < 3; c++) {
@@ -117,17 +129,32 @@ for (const f of faces) {
     }
   }
 }
+return px
+}
+
 // PNG, the short way. Row 0 is the bottom of the atlas, so write it upside down.
 const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0 })
 const crc = (b) => { let c = ~0; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0 }
 const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(8); o.writeUInt32BE(d.length); o.writeUInt32BE(crc(b), 4); return Buffer.concat([o.subarray(0, 4), b, o.subarray(4)]) }
-const rows = Buffer.alloc((W * 3 + 1) * H)
-for (let y = 0; y < H; y++) {
-  const at = y * (W * 3 + 1), s = (H - 1 - y) * W * 3; rows[at] = 1
-  for (let x = 0; x < W * 3; x++) rows[at + 1 + x] = (px[s + x] - (x > 2 ? px[s + x - 3] : 0)) & 255
+function save(name, px) {
+  const rows = Buffer.alloc((W * 3 + 1) * H)
+  for (let y = 0; y < H; y++) {
+    const at = y * (W * 3 + 1), s = (H - 1 - y) * W * 3; rows[at] = 1
+    for (let x = 0; x < W * 3; x++) rows[at + 1 + x] = (px[s + x] - (x > 2 ? px[s + x - 3] : 0)) & 255
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2
+  const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+  writeFileSync(join(root, `public/bake/${name}.png`), png)
+  console.log(`public/bake/${name}.png  ${W}×${H}  ${(png.length / 1e6).toFixed(2)} MB`)
 }
-const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2
-const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
-writeFileSync(join(root, 'public/bake/light.png'), png)
-writeFileSync(join(root, 'src/homes/bull-royd-avenue/light.json'), JSON.stringify({ house: fingerprint(mesh), sun: SUN, samples }) + '\n')
-console.log(`public/bake/light.png  ${W}×${H}  ${(png.length / 1e6).toFixed(1)} MB`)
+console.time('light')
+const shut = shine(null)
+save('light', shut)
+const outside = doors.filter((d) => d.outside).map((d) => d.id)
+for (const id of outside) {
+  // Opening a door only ever adds light. Keep the addition; it's mostly nothing, so it's a small file
+  const open = shine(id)
+  save(id, open.map((v, i) => { const d = v - shut[i]; return d > 1 ? d : 0 }))
+}
+console.timeEnd('light')
+writeFileSync(join(root, 'src/homes/bull-royd-avenue/light.json'), JSON.stringify({ house: fingerprint(mesh), sun: SUN, samples, doors: outside }) + '\n')

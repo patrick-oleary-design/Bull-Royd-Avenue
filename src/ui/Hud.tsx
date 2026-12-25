@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { interactables } from '../interactions/registry'
 import { floorAt, standAt } from '../player/walk'
 import { useStore } from '../store'
 import { house } from '../world/model'
@@ -9,14 +10,24 @@ const touch = matchMedia('(pointer: coarse)').matches
 /** Things to check, straight from the house file: every guess that has a note. */
 const guesses = [
   ...house.rooms.filter((r) => r.sure === 'guess').map((r) => ({ id: r.id, name: r.name, note: r.note ?? 'Height guessed from the stairs above it.' })),
-  ...[...house.openings, ...house.blocks].filter((b) => b.sure === 'guess' && b.note).map((b) => ({ id: b.id, name: NAMES(b.id), note: b.note! })),
+  ...[...house.openings, ...house.blocks, ...house.things].filter((b) => b.sure === 'guess' && b.note).map((b) => ({ id: b.id, name: NAMES(b.id), note: b.note! })),
 ]
 function NAMES(id: string) {
-  return ({ 'pantry-door': 'The cupboard’s door', 'stairs-over-kitchen': 'Kitchen ceiling', 'hall-panel': 'Panel in the hall', 'side-step': 'Side door step' } as Record<string, string>)[id] ?? id
+  return ({ 'pantry-door': 'The cupboard’s door', 'side-step': 'Side door step', television: 'Television' } as Record<string, string>)[id] ?? id
+}
+
+/** How tall you are, by year. */
+function Heights() {
+  const height = useStore((s) => s.height), set = useStore((s) => s.set)
+  return (
+    <div className="heights" role="group" aria-label="How tall you are">
+      {house.heights.map((h) => <button key={h.id} aria-pressed={height === h.id} onClick={() => set({ height: h.id })}><b>{h.year}</b> <span>{h.label}</span></button>)}
+    </div>
+  )
 }
 
 export function Hud() {
-  const { started, plan, sure, room, set } = useStore()
+  const { started, plan, sure, room, using, set } = useStore()
   const [photos, setPhotos] = useState(false)
 
   useEffect(() => {
@@ -25,6 +36,7 @@ export function Hud() {
       if (!s.started) { if (e.code === 'Enter') set({ started: true }); return }
       if (e.code === 'KeyM') set({ plan: s.plan ? false : 'ground' })
       if (e.code === 'KeyG') set({ sure: !s.sure })
+      if (e.code === 'KeyH' && !e.repeat) { const all = house.heights; set({ height: all[(all.findIndex((h) => h.id === s.height) + 1) % all.length].id }) }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -36,13 +48,14 @@ export function Hud() {
     return (
       <main className="start">
         <h1>Bull Royd Avenue</h1>
-        <p>The bare house, measured from its floor plan and photos. No furniture or decor yet.</p>
+        <p>Measured from its floor plan and photos. The living room is starting to look like itself. Everywhere else is bare plaster.</p>
+        <Heights />
         <button className="go" onClick={() => set({ started: true })} autoFocus>Walk up to the house</button>
         <dl>
           {touch ? (
-            <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd></>
+            <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap a door</dt><dd>open or close it</dd></>
           ) : (
-            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
+            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>open and close doors</dd><dt>H</dt><dd>change height</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
           )}
         </dl>
       </main>
@@ -52,7 +65,13 @@ export function Hud() {
   return (
     <>
       {!plan && <p className="room" key={name}>{name}</p>}
-      {!plan && !touch && <span className="dot" />}
+      {!plan && !touch && <span className={using ? 'dot on' : 'dot'} />}
+      {!plan && using && (
+        <button className="prompt" key={using.id} onClick={() => interactables.get(using.id)?.onInteract()}>
+          {!touch && <kbd>E</kbd>}{using.label}
+        </button>
+      )}
+      {!plan && <Heights />}
       <nav className="tools" aria-label="Views">
         <button aria-pressed={!!plan} onClick={() => { setPhotos(false); set({ plan: plan ? false : 'ground' }) }}>Plan</button>
         <button aria-pressed={sure} onClick={() => { setPhotos(false); set({ sure: !sure }) }}>What’s guessed</button>

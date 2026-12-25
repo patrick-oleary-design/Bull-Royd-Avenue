@@ -1,5 +1,6 @@
 import { ShapeUtils, Vector2 } from 'three'
-import type { Home, Level, Opening, P2, Room, Sure, Tone } from './types'
+import { THINGS } from './things'
+import type { Block, Home, Level, Opening, P2, Room, Sure, Tone } from './types'
 
 /**
  * Home file in, surfaces out.
@@ -10,7 +11,7 @@ import type { Home, Level, Opening, P2, Room, Sure, Tone } from './types'
  * picture (the atlas), which tools/bake fills in.
  */
 export type V3 = [number, number, number]
-export type Layer = 'ground' | 'groundTop' | 'first' | 'firstTop' | 'roof' | 'out'
+export type Layer = 'ground' | 'groundTop' | 'first' | 'firstTop' | 'roof' | 'out' | 'shut' | 'open'
 
 export interface Face {
   layer: Layer
@@ -18,6 +19,9 @@ export interface Face {
   part: string
   tone: Tone
   sure: Sure
+  /** What it's made of, if it isn't bare plaster; or just a colour. */
+  finish?: string
+  colour?: string
   o: V3; u: V3; v: V3; n: V3
   /** Flat outlines in the surface's own (u, v), anticlockwise. */
   polys: [number, number][][]
@@ -26,6 +30,18 @@ export interface Face {
   box: [number, number, number, number]
   /** Its patch in the atlas: x, y, width, height in texels, without the border. */
   chart: [number, number, number, number]
+}
+
+/** A door leaf, twice over: every surface as it is shut, and the same surface standing open, each with its own light. */
+export interface DoorLeaf {
+  id: string; name: string; level: Level['id']
+  shut: [from: number, to: number]; open: [from: number, to: number]
+  /** The hinge, the way the shut leaf runs from it, and the way it doesn't open. */
+  hinge: P2; along: P2; out: P2
+  width: number; y: [number, number]
+  /** Radians, fully open. */
+  swing: number
+  startsShut: boolean; outside: boolean
 }
 
 const EPS = 1e-4
@@ -54,6 +70,7 @@ const SLOPE_PITCH = 0.72
 
 export function buildHome(home: Home) {
   const faces: Face[] = []
+  const doors: DoorLeaf[] = []
   const level = (id: Level['id']) => home.levels.find((l) => l.id === id)!
 
   /** Any flat outline in space, facing roughly `towards`. */
@@ -137,6 +154,18 @@ export function buildHome(home: Home) {
     return found
   }
 
+  /** Runs of wall that carry straight on from one another, as one. */
+  function joined(runs: { from: P2; to: P2; y0: number; y1: number; plain?: boolean }[]) {
+    const out: typeof runs = []
+    for (const r of runs) {
+      const p = out[out.length - 1]
+      const on = p && p.y0 === r.y0 && p.plain === r.plain && Math.hypot(p.to[0] - r.from[0], p.to[1] - r.from[1]) < EPS && Math.abs((p.to[0] - p.from[0]) * (r.to[1] - r.from[1]) - (p.to[1] - p.from[1]) * (r.to[0] - r.from[0])) < EPS
+      if (on) out[out.length - 1] = { ...p, to: r.to, y1: Math.max(p.y1, r.y1) }
+      else out.push({ ...r })
+    }
+    return out
+  }
+
   // --- rooms -----------------------------------------------------------------
   const depth = (s: NonNullable<Room['slopes']>[number]) => (p: P2) => (s.side === 'left' ? p[0] - s.line : s.side === 'back' ? p[1] - s.line : s.line - p[1])
   for (const room of home.rooms) {
@@ -145,7 +174,7 @@ export function buildHome(home: Home) {
     const about = { layer: L.id as Layer, room: room.id, sure, inside: true }
     const lid = { ...about, layer: `${L.id}Top` as Layer, sure: 'photo' as Sure, part: 'ceiling', tone: 'ceiling' as Tone }
     const outline = inward(room.outline)
-    flat(level3(inward(room.floorOutline ?? outline), L.floor), [0, 1, 0], { ...about, part: 'floor', tone: 'floor' })
+    flat(level3(inward(room.floorOutline ?? outline), L.floor), [0, 1, 0], { ...about, part: 'floor', tone: 'floor', finish: room.carpet, sure: room.carpet ? 'photo' : about.sure })
 
     // The ceiling: flat in the middle, following the roof at the edges
     const slopes = room.slopes ?? []
@@ -161,11 +190,18 @@ export function buildHome(home: Home) {
     })
     if (middle.length > 2) flat(level3(middle, top), [0, -1, 0], lid)
 
-    const runs = room.walls ?? outline.map((a, i) => ({ from: a, to: outline[(i + 1) % outline.length], y0: L.floor, y1: top }))
+    const runs: NonNullable<Room['walls']> = room.walls ?? outline.map((a, i) => ({ from: a, to: outline[(i + 1) % outline.length], y0: L.floor, y1: top }))
     for (const w of runs) {
-      const l = Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1]), d: P2 = [(w.to[0] - w.from[0]) / l, (w.to[1] - w.from[1]) / l]
+      const l = Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1])
       const breaks = slopes.flatMap((s) => { const f = depth(s), f0 = f(w.from), f1 = f(w.to); return Math.abs(f1 - f0) < EPS ? [] : [((run - f0) / (f1 - f0)) * l] })
-      const found = wall(w.from, w.to, w.y0, slopes.length ? (p) => Math.min(w.y1, height(p)) : w.y1, breaks, { ...about, part: 'wall', tone: 'wall' })
+      wall(w.from, w.to, w.y0, slopes.length ? (p) => Math.min(w.y1, height(p)) : w.y1, breaks, { ...about, part: 'wall', tone: 'wall' })
+
+    }
+
+    // Trim goes on whole lengths of wall, even where the wall itself is in pieces
+    for (const w of joined(runs)) {
+      const l = Math.hypot(w.to[0] - w.from[0], w.to[1] - w.from[1]), d: P2 = [(w.to[0] - w.from[0]) / l, (w.to[1] - w.from[1]) / l]
+      const { found } = holes(w.from, w.to, w.y0, w.y1)
 
       // Skirting and picture rail: thin strips proud of the wall, stopping at doors
       const n: P2 = [-d[1], d[0]]
@@ -188,7 +224,7 @@ export function buildHome(home: Home) {
         }
       }
       if (room.skirting) strip(L.floor, L.floor + 0.14, 0.018, false)
-      if (room.pictureRail) strip(L.floor + room.pictureRail, L.floor + room.pictureRail + 0.045, 0.022, true)
+      if (room.pictureRail && !w.plain) strip(L.floor + room.pictureRail, L.floor + room.pictureRail + 0.045, 0.022, true)
 
       // Frames round doors and windows, on the room's side
       for (const { o, s0, s1 } of found) {
@@ -215,7 +251,7 @@ export function buildHome(home: Home) {
     if (Math.hypot(p[0] - p2[0], p[1] - p2[1]) > 0.01) {
       for (const [a, b] of [[p, p2], [q, q2]]) flat([[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], [c[0] - a[0], 0, c[1] - a[1]], about)
       flat(level3([p, q, q2, p2], y1), [0, -1, 0], about)
-      flat(level3([p, q, q2, p2], y0), [0, 1, 0], { ...about, tone: o.kind === 'window' ? 'trim' : 'floor' })
+      flat(level3([p, q, q2, p2], y0), [0, 1, 0], { ...about, tone: o.kind === 'window' ? 'trim' : 'floor', finish: o.carpet })
     }
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]), d: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]
     const out = unit([p2[0] + q2[0] - p[0] - q[0], 0, p2[1] + q2[1] - p[1] - q[1]])
@@ -230,13 +266,23 @@ export function buildHome(home: Home) {
       o.crossbars?.forEach((u) => rail(y0 + (y1 - y0) * u))
     }
     if (o.kind === 'door') {
-      const h = o.hinge ? q : p, away: P2 = o.hinge ? [-d[0], -d[1]] : d
-      const a = ((o.open ?? 0) * Math.PI) / 180, w = l - 0.03
-      const dir: P2 = [away[0] * Math.cos(a) - out[0] * Math.sin(a), away[1] * Math.cos(a) - out[2] * Math.sin(a)]
-      const side: P2 = [away[0] * Math.sin(a) + out[0] * Math.cos(a), away[1] * Math.sin(a) + out[2] * Math.cos(a)]
-      const s: P2 = [h[0] + away[0] * 0.015 + out[0] * 0.004, h[1] + away[1] * 0.015 + out[2] * 0.004]
-      const e: P2 = [s[0] + dir[0] * w, s[1] + dir[1] * w]
-      prism([s, e, [e[0] + side[0] * 0.04, e[1] + side[1] * 0.04], [s[0] + side[0] * 0.04, s[1] + side[1] * 0.04]], y0 + 0.008, y1 - 0.012, { ...about, part: 'door', tone: 'trim' })
+      const h = o.hinge ? q : p, along: P2 = o.hinge ? [-d[0], -d[1]] : d, away: P2 = [out[0], out[2]]
+      const swing = ((o.open ?? 90) * Math.PI) / 180, width = l - 0.006, hinge: P2 = [h[0] + along[0] * 0.003 + away[0] * 0.004, h[1] + along[1] * 0.003 + away[1] * 0.004]
+      const leaf = (a: number, layer: 'shut' | 'open'): [number, number] => {
+        const from = faces.length
+        const dir: P2 = [along[0] * Math.cos(a) - away[0] * Math.sin(a), along[1] * Math.cos(a) - away[1] * Math.sin(a)]
+        const side: P2 = [along[0] * Math.sin(a) + away[0] * Math.cos(a), along[1] * Math.sin(a) + away[1] * Math.cos(a)]
+        const at = (s: number, t: number): P2 => [hinge[0] + dir[0] * s + side[0] * t, hinge[1] + dir[1] * s + side[1] * t]
+        const slab = (s0: number, s1: number, t0: number, t1: number, ya: number, yb: number) => prism([at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)], ya, yb, { ...about, layer, part: 'door', tone: 'trim' })
+        slab(0, width, 0, 0.04, y0 + 0.004, y1 - 0.003)
+        // A lever each side, so you can tell which way it goes
+        for (const [t0, t1] of [[-0.045, -0.03], [0.07, 0.085]]) slab(width - 0.18, width - 0.05, t0, t1, y0 + 1.01, y0 + 1.03)
+        for (const [t0, t1] of [[-0.045, 0], [0.04, 0.085]]) slab(width - 0.068, width - 0.05, t0, t1, y0 + 1.01, y0 + 1.03)
+        // Shut, the weather side of an outside door is out in the sun
+        if (o.outside && layer === 'shut') for (const f of faces.slice(from)) if (f.n[0] * away[0] + f.n[2] * away[1] > 0.5) f.inside = false
+        return [from, faces.length]
+      }
+      doors.push({ id: o.id, name: o.name ?? 'door', level: o.level, shut: leaf(0, 'shut'), open: leaf(swing, 'open'), hinge, along, out: away, width, y: [y0, y1], swing, startsShut: !!o.shut, outside: !!o.outside })
     }
   }
   /** A window bar: like beam, but square to the window. */
@@ -292,7 +338,7 @@ export function buildHome(home: Home) {
       profile.push([xa, y, turn], [xb, y, turn])
     }
     flat(profile, [0, 0, 1], { ...about, tone: 'wall' })
-    flat([[x1, bottom, s.back], [edge, level('ground').ceiling, s.back], [edge, level('ground').ceiling, turn], [x1, bottom, turn]], [1, -1, 0], { ...about, tone: 'ceiling' })
+    flat([[x1, bottom, s.soffitFrom], [edge, level('ground').ceiling, s.soffitFrom], [edge, level('ground').ceiling, turn], [x1, bottom, turn]], [1, -1, 0], { ...about, tone: 'ceiling' })
     // Posts, rails and spindles
     const wood = { ...about, part: 'banister', tone: 'trim' as Tone }
     const front = home.rooms.find((r) => r.id === 'landing')!.void!.z[1]
@@ -314,11 +360,50 @@ export function buildHome(home: Home) {
     for (let i = 1; i < 4; i++) { const x = edge + ((px - edge) * i) / 4, y = first - (R * 2 - 0.02) * (i / 4) ; beam([x, y - 0.12, turn], [x, y + 0.58, turn], 0.032, 0.032, upper) }
   }
 
+  /** The face of a block from a to b (its outside on the left hand), with hollows let into it. */
+  function hollow(a: P2, b: P2, backwards: boolean, block: Block, list: NonNullable<Block['hollows']>[number]['in'], about: Parameters<typeof flat>[2]) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), d: P2 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n: P2 = [-d[1], d[0]]
+    const holes = list.map((h) => ({ ...h, s: (backwards ? [l - h.s[1], l - h.s[0]] : h.s) as [number, number] })).sort((p, q) => p.s[0] - q.s[0])
+    const at = (s: number, y: number, back = 0): V3 => [a[0] + d[0] * s - n[0] * back, y, a[1] + d[1] * s - n[1] * back]
+    const { y0, y1 } = block, polys: [number, number][][] = []
+    const strip = (s0: number, s1: number, a0: number, a1: number, b0: number, b1: number) => polys.push([[s0, a0], [s1, a1], [s1, b1], [s0, b0]])
+    let from = 0
+    for (const h of holes) {
+      strip(from, h.s[0], y0, y0, y1, y1)
+      from = h.s[1]
+      const inner = { ...about, finish: h.finish ?? about.finish, tone: h.tone ?? about.tone }
+      const N = h.rise ? 8 : 1, w = h.s[1] - h.s[0]
+      const curve = Array.from({ length: N + 1 }, (_, i): [number, number] => { const t = i / N; return [h.s[0] + w * t, h.y[1] + (h.rise ?? 0) * (1 - (2 * t - 1) ** 2)] })
+      if (h.y[0] > y0 + 0.001) strip(h.s[0], h.s[1], y0, y0, h.y[0], h.y[0])
+      for (let i = 0; i < N; i++) {
+        const [p, q] = [curve[i], curve[i + 1]]
+        strip(p[0], q[0], p[1], q[1], y1, y1)
+        flat([at(p[0], p[1]), at(q[0], q[1]), at(q[0], q[1], h.deep), at(p[0], p[1], h.deep)], [0, -1, 0], inner)
+      }
+      flat([at(h.s[0], h.y[0]), at(h.s[1], h.y[0]), at(h.s[1], h.y[0], h.deep), at(h.s[0], h.y[0], h.deep)], [0, 1, 0], inner)
+      flat([at(h.s[0], h.y[0]), at(h.s[0], h.y[1]), at(h.s[0], h.y[1], h.deep), at(h.s[0], h.y[0], h.deep)], [d[0], 0, d[1]], inner)
+      flat([at(h.s[1], h.y[0]), at(h.s[1], h.y[1]), at(h.s[1], h.y[1], h.deep), at(h.s[1], h.y[0], h.deep)], [-d[0], 0, -d[1]], inner)
+      flat([at(h.s[0], h.y[0], h.deep), at(h.s[1], h.y[0], h.deep), ...curve.reverse().map(([s, y]) => at(s, y, h.deep))], [n[0], 0, n[1]], inner)
+    }
+    strip(from, l, y0, y0, y1, y1)
+    push([a[0], 0, a[1]], [d[0], 0, d[1]], [0, 1, 0], [n[0], 0, n[1]], polys, about)
+  }
+
   // --- blocks, outside walls, roof, garden ------------------------------------------
   for (const b of home.blocks) {
     const inside = b.kind !== 'outside'
     const tone: Tone = b.tone ?? (b.kind === 'built-in' ? 'trim' : 'fitting')
-    prism(b.outline, b.y0, b.y1, { layer: b.layer, part: b.kind, room: b.id, tone, sure: b.sure, inside }, { bottom: inside && b.kind !== 'structure' })
+    const about = { layer: b.layer, part: b.kind, room: b.id, tone, sure: b.sure, inside, finish: b.finish }
+    const o = outward(b.outline), hollowed = b.hollows ?? []
+    const same = (p: P2, q: P2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < EPS
+    const cut = o.map((a, i) => { const e = o[(i + 1) % o.length]; return hollowed.find((h) => (same(h.from, a) && same(h.to, e)) || (same(h.from, e) && same(h.to, a))) })
+    prism(o, b.y0, b.y1, about, { bottom: inside && b.kind !== 'structure' && b.y0 <= level(b.layer === 'first' ? 'first' : 'ground').floor + 0.01, sides: cut.flatMap((h, i) => (h ? [i] : [])) })
+    cut.forEach((h, i) => { if (h) hollow(o[i], o[(i + 1) % o.length], !same(h.from, o[i]), b, h.in, about) })
+  }
+  for (const t of home.things) {
+    const a = (t.yaw * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a)
+    const turn = ([x, y, z]: V3): V3 => [x * c + z * n, y, -x * n + z * c]
+    for (const f of THINGS[t.kind]()) flat(f.points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer: t.layer, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: true, finish: f.finish, colour: f.colour })
   }
   for (const s of home.shell) {
     const o = outward(s.outline)
@@ -348,7 +433,7 @@ export function buildHome(home: Home) {
     lay(clip(mid, (p) => N.z0 - p[1]), 'far ground'); lay(clip(mid, (p) => p[1] - N.z1), 'far ground')
   }
 
-  return { faces, steps, ...pack(faces) }
+  return { faces, steps, doors, ...pack(faces) }
 }
 
 // --- the atlas -----------------------------------------------------------------
@@ -360,6 +445,7 @@ function texel(f: Face) {
   if (f.layer === 'roof') return 0.12
   if (!f.inside) return 0.06
   if (f.part === 'floor' || f.part === 'wall') return 0.026
+  if (f.part === 'thing') return 0.02
   return 0.032
 }
 /** The square of ground that gets light of its own. */
@@ -383,11 +469,13 @@ function pack(faces: Face[]) {
   return { atlas: [ATLAS, height] as [number, number] }
 }
 
-export interface Mesh { position: Float32Array; normal: Float32Array; uv: Float32Array; index: Uint32Array; face: Uint32Array }
+export interface Mesh { position: Float32Array; normal: Float32Array; uv: Float32Array; /** Where on its finish, in metres; or 0 to 1 across the surface. */ place: Float32Array; fit: Float32Array; index: Uint32Array; face: Uint32Array }
+
+const dotted = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 /** Triangles for a set of faces, each corner knowing its place in the atlas. */
 export function triangles(faces: Face[], atlas: [number, number], want: (f: Face) => boolean = () => true): Mesh {
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [], face: number[] = []
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], place: number[] = [], fit: number[] = [], index: number[] = [], face: number[] = []
   faces.forEach((f, fi) => {
     if (!want(f)) return
     const [bx0, by0, bx1, by1] = f.box, [cx, cy, cw, ch] = f.chart
@@ -396,6 +484,9 @@ export function triangles(faces: Face[], atlas: [number, number], want: (f: Face
       for (const [s, t] of poly) {
         position.push(f.o[0] + f.u[0] * s + f.v[0] * t, f.o[1] + f.u[1] * s + f.v[1] * t, f.o[2] + f.u[2] * s + f.v[2] * t)
         normal.push(...f.n)
+        // Laid out from the corner of the house, so courses of stone and rows of carpet run on from one piece to the next
+        place.push(dotted(f.o, f.u) + s, dotted(f.o, f.v) + t)
+        fit.push((s - bx0) / (bx1 - bx0), (t - by0) / (by1 - by0))
         uv.push((cx + ((s - bx0) / (bx1 - bx0)) * cw) / atlas[0], (cy + ((t - by0) / (by1 - by0)) * ch) / atlas[1])
         face.push(fi)
       }
@@ -406,7 +497,7 @@ export function triangles(faces: Face[], atlas: [number, number], want: (f: Face
       }
     }
   })
-  return { position: new Float32Array(position), normal: new Float32Array(normal), uv: new Float32Array(uv), index: new Uint32Array(index), face: new Uint32Array(face) }
+  return { position: new Float32Array(position), normal: new Float32Array(normal), uv: new Float32Array(uv), place: new Float32Array(place), fit: new Float32Array(fit), index: new Uint32Array(index), face: new Uint32Array(face) }
 }
 
 /** A short fingerprint, so the page can tell if the light was made for this exact house. */

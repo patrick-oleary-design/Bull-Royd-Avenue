@@ -46,10 +46,14 @@ const rooms: Room[] = [
       { from: [STAIR.edge, 2.86], to: [HALL_R, 2.86], y0: G0, y1: G1 },
       { from: [HALL_R, 2.86], to: [HALL_R, 6.3], y0: G0, y1: G1 },
       { from: [HALL_R, 6.3], to: [0, 6.3], y0: G0, y1: G1 },
-      { from: [0, 6.3], to: [0, WELL_FRONT], y0: G0, y1: G1 },
-      { from: [0, WELL_FRONT], to: [0, STAIR.turn], y0: G0, y1: F0 },
-      { from: [0, STAIR.turn], to: [0, STAIR.back], y0: 1.5, y1: F0 },
-      { from: [0, STAIR.back], to: [STAIR.edge, STAIR.back], y0: 1.5, y1: F0 },
+      { from: [0, 6.3], to: [0, STAIR.start], y0: G0, y1: G1 },
+      { from: [0, STAIR.start], to: [0, WELL_FRONT], y0: G0, y1: G1, plain: true },
+      { from: [0, WELL_FRONT], to: [0, STAIR.turn], y0: G0, y1: F0, plain: true },
+      { from: [0, STAIR.turn], to: [0, STAIR.back], y0: 1.66, y1: F0, plain: true },
+      // Behind the turn. It has to stop at each stair: beyond them is the kitchen
+      { from: [0, STAIR.back], to: [STAIR.x, STAIR.back], y0: 1.66, y1: F0, plain: true },
+      { from: [STAIR.x, STAIR.back], to: [0.98, STAIR.back], y0: 2.4, y1: F0, plain: true },
+      { from: [0.98, STAIR.back], to: [STAIR.edge, STAIR.back], y0: 2.588, y1: F0, plain: true },
       { from: [0.9, STAIR.turn], to: [0.9, 2.86], y0: G0, y1: 2.35 },
       { from: [STAIR.x, STAIR.turn], to: [0.9, STAIR.turn], y0: G0, y1: 2.2 },
       // The edges of the floor upstairs, seen from the stairs
@@ -60,14 +64,14 @@ const rooms: Room[] = [
   { id: 'kitchen', name: 'Kitchen', level: 'ground', skirting: true, outline: [[0, 0], [HALL_R, 0], [HALL_R, 2.75], [0.9, 2.75], [0.9, 2.41], [0, 2.41]] },
   { id: 'pantry', name: 'Cupboard under the stairs', level: 'ground', outline: rect(0, 2.51, STAIR.x, 3.29), ceiling: 1.65, sure: 'guess' },
   {
-    id: 'dining', name: 'Dining room', level: 'ground', skirting: true,
+    id: 'dining', name: 'Dining room', level: 'ground', skirting: true, carpet: 'fleur',
     outline: [[ROOM_L, 0], [PARTY, 0], [PARTY, 1.04], [5.61, 1.04], [5.61, 2.71], [PARTY, 2.71], [PARTY, 3.75], [ROOM_L, 3.75]],
   },
   {
-    id: 'living', name: 'Living room', level: 'ground', skirting: true,
+    id: 'living', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur',
     outline: [[ROOM_L, 3.87], [PARTY, 3.87], [PARTY, 4.8], [5.56, 4.8], [5.56, 6.08], [PARTY, 6.08], [PARTY, FRONT], [ROOM_L, FRONT]],
   },
-  { id: 'bay', name: 'Living room', level: 'ground', skirting: true, ceiling: 2.04, sure: 'photo', outline: [[3.35, FRONT], [4.97, FRONT], [4.5, 7.44], [3.82, 7.44]] },
+  { id: 'bay', name: 'Living room', level: 'ground', skirting: true, carpet: 'fleur', ceiling: 2.04, sure: 'photo', outline: [[3.35, FRONT], [4.97, FRONT], [4.5, 7.44], [3.82, 7.44]] },
 
   // First floor
   {
@@ -100,27 +104,27 @@ const DOOR = 1.98 // 6'6"
 const THIRDS = [0.33, 0.67]
 
 const openings: Opening[] = [
-  across('front-door', 'door', 'ground', [1.27, 2.06], [WING, WING + OUT], [0, 2.0], { sure: 'photo', hinge: 1, open: 88 }),
-  across('porch-door', 'door', 'ground', [1.27, 2.06], [6.3, 6.42], [0, DOOR], { sure: 'plan', hinge: 1, open: 84 }),
-  across('hall-cupboard-door', 'door', 'ground', [0.18, 0.93], [6.3, 6.42], [0, DOOR], { sure: 'plan', hinge: 0, open: 0 }),
+  across('front-door', 'door', 'ground', [1.27, 2.06], [WING, WING + OUT], [0, 2.0], { sure: 'photo', name: 'front door', hinge: 1, open: 88, shut: true, outside: true }),
+  across('porch-door', 'door', 'ground', [1.27, 2.06], [6.3, 6.42], [0, DOOR], { sure: 'photo', name: 'porch door', hinge: 1, open: 88 }),
+  across('hall-cupboard-door', 'door', 'ground', [0.18, 0.93], [6.3, 6.42], [0, DOOR], { sure: 'plan', name: 'hall cupboard', hinge: 0, open: 96, shut: true }),
   across('hall-cupboard-window', 'window', 'ground', [0.2, 0.7], [WING, WING + OUT], [1.46, 2.0], { sure: 'photo' }),
-  along('hall-dining-door', 'door', 'ground', [HALL_R, ROOM_L], [2.96, 3.71], [0, DOOR], { sure: 'photo', hinge: 0, open: 86 }),
-  across('kitchen-door', 'door', 'ground', [0.93, 1.62], [2.75, 2.86], [0, DOOR], { sure: 'plan', hinge: 1, open: 82 }),
-  across('pantry-door', 'door', 'ground', [0.12, 0.7], [2.41, 2.51], [0, 1.64], { sure: 'guess', hinge: 1, open: 0, note: 'It looks almost full height in the tour, but the stairs are right above it.' }),
-  along('side-door', 'door', 'ground', [0, -OUT], [1.3, 2.1], [0, 2.0], { sure: 'plan', hinge: 0, open: 0 }),
+  along('hall-dining-door', 'door', 'ground', [ROOM_L, HALL_R], [2.96, 3.71], [0, DOOR], { sure: 'photo', name: 'dining room door', hinge: 0, open: 100, note: 'The plan opens this into the hall. In the tour it sits flush on the dining room side, so it opens that way.' }),
+  across('kitchen-door', 'door', 'ground', [0.91, 1.65], [2.75, 2.86], [0, DOOR], { sure: 'photo', name: 'kitchen door', hinge: 1, open: 90 }),
+  across('pantry-door', 'door', 'ground', [0.12, 0.7], [2.41, 2.51], [0, 1.64], { sure: 'guess', name: 'cupboard under the stairs', hinge: 1, open: 98, shut: true, note: 'It looks almost full height in the tour, but the stairs are right above it.' }),
+  along('side-door', 'door', 'ground', [0, -OUT], [1.3, 2.1], [0, 2.0], { sure: 'photo', name: 'side door', hinge: 0, open: 88, shut: true, outside: true }),
   across('kitchen-window', 'window', 'ground', [0.63, 1.62], [0, -OUT], [1.02, 1.99], { sure: 'photo', uprights: [0.5] }),
   across('dining-window', 'window', 'ground', [3.36, 4.94], [0, -OUT], [0.7, 2.04], { sure: 'photo', uprights: THIRDS }),
-  across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
+  across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', carpet: 'fleur', note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
   across('bay', 'arch', 'ground', [3.35, 4.97], [FRONT, FRONT], [0, 2.04], { sure: 'photo' }),
   { id: 'bay-left', kind: 'window', level: 'ground', near: [[3.4, 7.0736], [3.77, 7.3964]], far: [[3.29, 7.2797], [3.6694, 7.5385]], y: [0.66, 2.0], sure: 'photo' },
   { id: 'bay-middle', kind: 'window', level: 'ground', near: [[3.87, 7.44], [4.45, 7.44]], far: [[3.87, 7.6], [4.45, 7.6]], y: [0.66, 2.0], sure: 'photo' },
   { id: 'bay-right', kind: 'window', level: 'ground', near: [[4.92, 7.0736], [4.55, 7.3964]], far: [[5.03, 7.2797], [4.6506, 7.5385]], y: [0.66, 2.0], sure: 'photo' },
 
-  across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
-  along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', hinge: 0, open: 88 }),
-  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', hinge: 1, open: 174 }),
-  along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', hinge: 1, open: 174 }),
-  across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', hinge: 1, open: 88 }),
+  across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', name: 'bathroom door', hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
+  along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', name: 'toilet door', hinge: 0, open: 88 }),
+  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', hinge: 1, open: 172 }),
+  along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', hinge: 1, open: 172 }),
+  across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', name: 'Bedroom 3 door', hinge: 1, open: 88 }),
   along('bathroom-window', 'window', 'first', [0, -OUT], [0.74, 1.28], [1.05, 1.98], { sure: 'photo' }),
   along('toilet-window', 'window', 'first', [0, -OUT], [1.75, 2.17], [1.15, 1.98], { sure: 'photo' }),
   along('stair-window', 'window', 'first', [0, -OUT], [2.68, 3.34], [0.16, 1.29], { sure: 'photo', uprights: [0.5], note: 'The plan puts this 65 cm nearer the street. In the photos it is right in the corner, over the turn of the stairs.' }),
@@ -134,26 +138,38 @@ const block = (id: string, kind: Block['kind'], layer: Block['layer'], outline: 
 
 const blocks: Block[] = [
   // Cupboards built into the house
-  block('wardrobes', 'built-in', 'first', rect(5.46, 0, PARTY_UP, 3.75), F0, F0 + 2.3, 'photo', { note: 'Were these there in 2001?' }),
-  block('bedroom-2-cupboard', 'built-in', 'first', rect(5.58, 3.87, PARTY_UP, 4.8), F0, F0 + 2.0, 'photo'),
+  block('wardrobes', 'built-in', 'first', rect(5.46, 0, PARTY_UP, 3.75), F0, F0 + 2.3, 'photo', { note: 'There in 2001 too.' }),
   block('bathroom-cupboard', 'built-in', 'first', rect(1.58, 0, HALL_R, 0.6), F0, F0 + 2.05, 'photo'),
-  block('stairs-over-kitchen', 'structure', 'ground', rect(0.9, STAIR.back, STAIR.edge, 2.75), 2.2, G1, 'guess', { tone: 'ceiling', note: 'The top two stairs need this corner of the kitchen ceiling. Was there a boxed-in bit here?' }),
-  block('hall-panel', 'structure', 'ground', rect(0, 4.72, 0.05, 5.5), 1.75, 2.45, 'guess', { tone: 'trim', note: 'A framed white panel on the hall’s side wall, above the bottom stairs. A blocked-up window? A meter cupboard?' }),
   // Fittings drawn on the plan, as plain blocks
   block('worktop-side', 'fitting', 'ground', rect(0, 0, 0.6, 0.6), G0, 0.91, 'plan'),
-  block('worktop-sink', 'fitting', 'ground', rect(0.6, 0, 1.62, 0.6), G0, 0.91, 'plan'),
-  block('worktop-long', 'fitting', 'ground', rect(1.62, 0, HALL_R, 2.7), G0, 0.91, 'plan'),
+  block('worktop-sink', 'fitting', 'ground', rect(0.6, 0, 1.66, 0.6), G0, 0.91, 'plan'),
+  block('worktop-long', 'fitting', 'ground', rect(1.66, 0, HALL_R, 2.7), G0, 0.91, 'plan'),
   block('cooker', 'fitting', 'ground', rect(0, 0.62, 0.58, 1.2), G0, 0.91, 'plan'),
   block('bath', 'fitting', 'first', rect(0, 0, 1.56, 0.6), F0, F0 + 0.55, 'plan'),
   block('basin', 'fitting', 'first', rect(0, 0.78, 0.44, 1.36), F0, F0 + 0.85, 'plan'),
   block('toilet-pan', 'fitting', 'first', [[0.2, 1.86], [0.56, 1.86], [0.66, 1.94], [0.66, 2.12], [0.56, 2.2], [0.2, 2.2]], F0, F0 + 0.42, 'plan'),
   block('toilet-cistern', 'fitting', 'first', rect(0, 1.82, 0.2, 2.24), F0, F0 + 0.85, 'plan'),
+  // The stone in the living room, before anybody painted it. Sizes from the photos; the corner unit's shape is the least certain
+  block('front-surround', 'fitting', 'ground', rect(5.4, 4.77, 5.56, 6.13), G0, 0.875, 'photo', { finish: 'gritstone', hollows: [{ from: [5.4, 4.77], to: [5.4, 6.13], in: [
+    { s: [0.13, 0.31], y: [0.36, 0.56], rise: 0.03, deep: 0.1 }, { s: [0.41, 0.99], y: [0.045, 0.69], rise: 0.055, deep: 0.1, finish: 'slab' }, { s: [1.09, 1.27], y: [0.36, 0.56], rise: 0.03, deep: 0.1 },
+  ] }] }),
+  block('front-shelf', 'fitting', 'ground', rect(5.355, 4.73, 5.56, 6.17), 0.875, 0.915, 'photo', { finish: 'slab' }),
+  block('front-hearth', 'fitting', 'ground', [[5.4, 4.88], [5.13, 4.92], [5.13, 6.06], [5.4, 6.12]], G0, 0.045, 'photo', { finish: 'slab' }),
+  block('low-unit', 'fitting', 'ground', rect(5.42, 3.87, PARTY, 4.77), G0, 0.36, 'photo', { finish: 'gritstone', hollows: [{ from: [5.42, 3.87], to: [5.42, 4.77], in: [{ s: [0.32, 0.67], y: [0.05, 0.345], deep: 0.36, finish: 'slab' }] }] }),
+  block('low-unit-top', 'fitting', 'ground', rect(5.39, 3.87, PARTY, 4.77), 0.36, 0.4, 'photo', { finish: 'slab' }),
+  block('corner-unit', 'fitting', 'ground', [[5.47, 6.13], [5.2, 6.6], [5.14, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], G0, 0.36, 'photo', { finish: 'gritstone', hollows: [{ from: [5.47, 6.13], to: [5.2, 6.6], in: [{ s: [0.07, 0.46], y: [0.1, 0.29], deep: 0.02, finish: 'slab' }] }] }),
+  block('corner-unit-top', 'fitting', 'ground', [[5.45, 6.13], [5.17, 6.59], [5.11, FRONT], [PARTY, FRONT], [PARTY, 6.08], [5.56, 6.08], [5.56, 6.13]], 0.36, 0.4, 'photo', { finish: 'slab' }),
+  block('back-surround', 'fitting', 'ground', rect(5.45, 1.02, 5.61, 2.74), G0, 0.87, 'photo', { finish: 'gritstone', hollows: [{ from: [5.45, 1.02], to: [5.45, 2.74], in: [
+    { s: [0.12, 0.3], y: [0.44, 0.66], rise: 0.03, deep: 0.1 }, { s: [0.41, 1.34], y: [0.045, 0.79], deep: 0.06, finish: 'slab' }, { s: [1.42, 1.6], y: [0.44, 0.66], rise: 0.03, deep: 0.1 },
+  ] }] }),
+  block('back-shelf', 'fitting', 'ground', rect(5.4, 0.98, 5.61, 2.79), 0.87, 0.91, 'photo', { finish: 'slab' }),
+  block('back-hearth', 'fitting', 'ground', [[5.45, 1.2], [5.19, 1.25], [5.19, 2.5], [5.45, 2.55]], G0, 0.045, 'photo', { finish: 'slab' }),
   // Outside
   block('front-step-top', 'outside', 'out', rect(1.12, 7.64, 2.41, 8.35), LAND, -0.07, 'photo', { tone: 'paving', step: true }),
   block('front-step', 'outside', 'out', rect(0.8, 7.64, 1.12, 8.35), LAND, -0.2, 'photo', { tone: 'paving', step: true }),
-  block('side-step', 'outside', 'out', rect(-0.58, 1.25, -OUT, 2.15), LAND, -0.17, 'guess', { tone: 'paving', step: true, note: 'No photo shows the side door from outside.' }),
+  block('side-step', 'outside', 'out', rect(-0.58, 1.25, -OUT, 2.15), LAND, -0.17, 'guess', { tone: 'paving', step: true, note: 'The side door opens onto the alley beside the garage, 34 cm below the floor. One step or two?' }),
   block('canopy', 'outside', 'out', rect(-0.12, 7.64, 2.38, 7.96), 2.23, 2.31, 'photo', { tone: 'trim' }),
-  block('garage', 'outside', 'out', rect(-4.15, 3, -1.65, 8), LAND, 1.86, 'photo', { tone: 'neighbour', note: 'Position from the aerial photo. Was it there in 2001?' }),
+  block('garage', 'outside', 'out', rect(-4.15, 3, -1.65, 8), LAND, 1.86, 'photo', { tone: 'neighbour', note: 'Position from the aerial photo. There in 2001 too.' }),
   block('chimney', 'outside', 'roof', rect(5.93, 3.1, 6.63, 3.92), 7.2, 9.05, 'photo', { tone: 'outer' }),
   block('kitchen-chimney', 'outside', 'roof', rect(0.15, 0.5, 0.6, 1.05), 5.34, 6.5, 'guess', { tone: 'outer' }),
 ]
@@ -219,7 +235,21 @@ export const house: Home = {
   rooms,
   openings,
   blocks,
-  stairs: { risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
+  stairs: { risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
+  things: [{ id: 'television', kind: 'tv-1990s', layer: 'ground', at: [5.63, 6.58], y: 0.4, yaw: -124, sure: 'guess', note: 'A 21-inch black set. What was yours like?' }],
+  finishes: {
+    fleur: { file: 'carpet.webp', size: [0.34, 0.3315], average: '#4b413c' },
+    gritstone: { file: 'gritstone.webp', size: [1.32, 0.88], average: '#a9957c' },
+    slab: { file: 'slab.webp', size: [0.7, 0.7], average: '#c3af96' },
+    crt: { file: 'crt.webp', size: [1, 1], average: '#2c2e2b', fit: true },
+  },
+  heights: [
+    { id: '1996', year: '1996', label: '4′7″', metres: 1.397 },
+    { id: '2000', year: '2000', label: '5′5″', metres: 1.651 },
+    { id: 'today', year: 'Today', label: '6′2″', metres: 1.88 },
+  ],
+  // The second stair from the top crosses the very corner of the kitchen ceiling. Nobody remembers a boxed-in bit, so there isn't one.
+  overlaps: [{ room: 'kitchen', x: [0.88, 1.0], y: [2.2, 2.6], z: [2.5, 2.76] }],
   shell: [
     { level: 'ground', y0: LAND, y1: 2.68, outline: [[-OUT, -OUT], [X, -OUT], [X, 7.24], [5.0882, 7.24], [4.56, 7.6], [3.76, 7.6], [3.2318, 7.24], [2.41, 7.24], [2.41, 7.64], [-OUT, 7.64]] },
     { level: 'first', y0: 2.68, y1: 4.95, outline: shellUp },

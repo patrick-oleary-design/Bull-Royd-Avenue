@@ -35,7 +35,21 @@ p { margin: 0; }
 .stick { position: fixed; left: max(28px, env(safe-area-inset-left)); bottom: max(36px, env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: #f7f5f166; border: 1px solid #fff9; touch-action: none; }
 .stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: var(--paper); border: 1px solid var(--line); }
 
+.dot.on { width: 11px; height: 11px; margin: -5.5px; background: none; border: 2px solid #fff; }
+.prompt { position: fixed; left: 50%; top: calc(50% + 44px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font-weight: 600; }
+.prompt kbd { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 6px; background: var(--ink); color: var(--paper); font: inherit; font-size: 14px; }
+.heights { position: fixed; right: 24px; bottom: max(24px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.heights button { padding: 6px 14px; line-height: 1.2; font-size: 14px; }
+.heights b { font-weight: 600; }
+.heights span { opacity: 0.75; }
+.start .heights { position: static; margin-top: 20px; }
+.start .heights button { flex: 1; padding: 6px 4px; }
+.start .go { margin-top: 12px; }
+
 @media (max-width: 640px) {
+  .heights:not(.start .heights) { right: 16px; gap: 6px; }
+  .heights:not(.start .heights) button { padding: 6px 10px; }
+  .heights:not(.start .heights) button b { display: block; }
   .tools { left: 16px; right: 16px; top: max(16px, env(safe-area-inset-top)); }
   .tools button { flex: 1; padding: 0 8px; font-size: 14px; }
   .room { left: 16px; top: calc(max(16px, env(safe-area-inset-top)) + 56px); }
