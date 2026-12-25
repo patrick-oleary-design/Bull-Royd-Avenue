@@ -1,0 +1,71 @@
+# How this was made
+
+A running record, so it can become a product: upload what you have, get back somewhere you can walk through. Newest stage last. Add to it every time.
+
+## Stage 1: the bare house (25 December 2026)
+
+**What went in:** 1 floor plan, 14 listing photos, 2 map images, 3 screen recordings (6 minutes). All of it screenshots from a phone; no originals, no access to the house.
+
+**What came out:** a house correct to a few centimetres where it could be checked, 2.3 MB in all, that runs in a browser.
+
+### The steps
+
+| | Step | How | Who could do it in an app |
+| --- | --- | --- | --- |
+| 1 | **Sort** what arrived | Looked at everything; matched each photo and stretch of video to a room | A vision model. The tour app printed room names on screen, which helped |
+| 2 | **Read the plan** | Scanned the picture for black walls; set the scale from the printed room sizes | Automatic for plans like this. Hand-drawn plans need a model and a person to check |
+| 3 | **Find what the plan leaves out** | Read the photos for sloping ceilings, picture rails, stair turns, posts | A vision model, asked specific questions room by room |
+| 4 | **Measure heights** | Marked 130 points that appear in both a photo and the plan (89 indoors, 41 outdoors), then solved for where every camera stood | The solving is automatic. **Marking the points is the hard part**: done by eye here |
+| 5 | **Settle arguments** | Where photo and plan disagreed, the photo won, with a note | Rules, and then ask the person |
+| 6 | **Write the home file** | One plain data file: rooms, openings, stairs, roof, garden, and how sure we are of each | This is what the pipeline should output |
+| 7 | **Build it** | Code turns the file into surfaces, and into walls you can bump into | Automatic now, for this kind of house |
+| 8 | **Light it** | Real sun position from the address and bearing, baked in two minutes | Automatic |
+| 9 | **Check it** | Rendered from each photo's own viewpoint, outlines laid over the photo; a robot walked every room | Automatic, and it gives a score |
+| 10 | **Ask** | The guesses become a short list of questions | Automatic: guesses with notes are already in the file |
+
+### What we learned
+
+1. **A floor plan and a handful of ordinary photos are enough.** The plan has positions but no heights; photos have heights but no scale. Together they pin each other down. No lidar needed.
+2. **Floor plans are wrong in ways that matter.** Five mistakes here, including an arch 45 cm too narrow. The photos caught all of them. An app that trusted the plan would hand someone a house that felt subtly off.
+3. **Solve every photo together, not one at a time.** Sharing one lens and one ceiling height is what made the numbers settle. The first try, with separate lenses, was visibly wrong.
+4. **It's easy to be confidently wrong about which corner you're looking at.** One photo was matched to the mirror-image corner, and the solver happily found an answer, with the camera standing in the next room. Check that every camera is inside its own room.
+5. **The virtual tour was better for understanding than measuring.** It settled how the stairs turn, which way doors hang and where cupboards are. As a screen recording with pinching and panning it's hard to measure from. The tour's original 360° pictures would be far better.
+6. **The aerial photo gives three things for free:** the plot, the compass bearing, and a check on the footprint. The bearing makes the sunlight true, and that does a lot for the feeling of the place.
+7. **Overlaying the model on the photo is the best test there is.** Every mistake showed at a glance. It should be a screen in the product: "does this line up?"
+8. **A robot that walks the house finds what pictures don't.** Every render looked right while the stairs were impassable two steps from the top.
+9. **Say what you're guessing.** Marking everything as plan, photo or guess cost almost nothing and turned into the questions list and a view in the app. For memories it matters even more: people forgive a gap they were told about.
+
+### Things that went wrong
+
+- The first light was too grainy to use and would have taken 15 minutes to fix by brute force. Letting each bounce reuse the last (radiosity) fixed it in under two.
+- Upstairs windows cut into downstairs walls, because openings were matched by position and not height.
+- A chimney stood inside the bathroom. Only a picture from that room showed it.
+- The Middle Seat repo was empty; the work is in Stuck in 28B.
+
+### Choices, and what else we could have done
+
+| Choice | Why | Instead |
+| --- | --- | --- |
+| The house is data, the builder is code | Every home becomes a file; eras become changes to it; corrections are one number | Modelling in Blender: prettier sooner, but each house by hand |
+| Clean surfaces, not a scan | Can be redecorated to any year. The photos show 2025, and the memory is 2001 | Gaussian splats or photogrammetry: lifelike, but frozen in the year of the photos, and needs far more pictures |
+| Each surface belongs to a room | Decor can change room by room | One big mesh |
+| Baked light | Looks real, costs a phone nothing | Live light: free to change with the time of day, but flatter and heavier |
+| React Three Fiber, as in 28B | What we've learned and built carries over | |
+
+### Carried over from Stuck in 28B
+
+One layout file as the source of truth; metres, with −Z as forward; baked light with an exposure for indoors; easing on look and walk; drag to look on a phone; a `?dev` door for tests; placeholder styling until there's a direction.
+
+## Towards the product
+
+**The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.
+
+- **Already general:** the builder's rooms, walls, openings, slopes, blocks and ground, the light, the walking, the views. **Still particular to this house:** the bay's little roof, a staircase that turns right at the top, roof planes typed in by hand.
+- **The bottleneck is step 4**, matching points between photos and plan. Worth trying first: a vision model proposes the matches, the solver throws out the bad ones, and the person sees only the overlay.
+- **Ask for things in the order that helps:** a floor plan (old listings are often still online), then one wide photo per room showing a corner with floor and ceiling, then video. If someone can still visit, a phone's lidar scan replaces steps 2 to 5.
+- **A house nobody can visit is the normal case.** That's what makes this different from a scanning app, and why the questions matter.
+- **Rights and privacy:** listing photos belong to agents and maps to Google, so use them to measure and don't show or store them in what's shared. Somebody else probably lives there now: homes should be private by default, and exact addresses kept out of anything public.
+
+### How eras could work (proposal, not built)
+
+An era is a list of changes laid over the bare house: `1994: living-room walls → this wallpaper; arch → bricked up; front-door → the old wooden one; add: sofa, here`. A moment is an era plus a time of day, people and something that happens. The house never gets copied, so a correction to a wall fixes every year at once. The cost: light is baked, so each era needs its own light picture (about 1 MB and two minutes).

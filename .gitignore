@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-single
+.DS_Store
+*.log
+.vercel
+__pycache__
+tools/bake/out
+
+# The estate agent's photos, the videos and the plan stay on your computer.
+# See reference/README.md for what belongs here.
+reference/*
+!reference/README.md

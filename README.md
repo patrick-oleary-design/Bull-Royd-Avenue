@@ -1,0 +1,43 @@
+# Bull Royd Avenue
+
+A house you can walk through in the browser, rebuilt from a floor plan, estate agent's photos and a screen recording of a virtual tour. This is the bare house: right shape, right size, no decor.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install      # first time only
+npm run dev      # then open the address it prints
+```
+
+| Control | What it does |
+| --- | --- |
+| Mouse, W A S D | Look, walk (Shift to hurry) |
+| M | The plan from above; drag to turn it, scroll to zoom |
+| G | Colour everything by how we know it: plan, photo or guess |
+| Photo spots | Stand where each listing photo was taken |
+| Phone | Drag to look, thumb stick to walk |
+
+| Script | What it does |
+| --- | --- |
+| `npm run build` | Checks the types and builds the site into `dist/` |
+| `npm run bake` | Works out the daylight again. Do this after changing the house (about two minutes; needs a C compiler) |
+| `npm run test:walk` | Walks every room, the stairs and the garden, and tries to get through the walls |
+| `npm run single` | One HTML file with everything in it |
+| `node tools/look.mjs <folder>` | Pictures of the model from every photo's viewpoint (after a build) |
+
+## Where things are
+
+```
+src/homes/bull-royd-avenue/house.ts   The house, as data. Start here.
+src/home/types.ts                     The home file format, for any house
+src/home/build.ts                     Home file → surfaces
+src/world, src/player, src/ui         Drawing it, walking in it, the buttons
+tools/measure                         Heights from photos
+tools/bake                            Daylight
+docs/MAKING.md                        How this was made, and what an app would need
+docs/MEASUREMENTS.md                  Every number, where it came from, what's still a guess
+```
+
+[STATUS.md](STATUS.md) says what works and what's next.

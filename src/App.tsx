@@ -1,0 +1,30 @@
+import { Canvas } from '@react-three/fiber'
+import { Suspense } from 'react'
+import { NoToneMapping } from 'three'
+import { Player } from './player/Player'
+import { Hud } from './ui/Hud'
+import { Stick } from './ui/Stick'
+import { House } from './world/House'
+import { Sky } from './world/Sky'
+import { exposeForTesting } from './dev'
+
+export function App() {
+  return (
+    <>
+      <Canvas
+        gl={{ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: location.search.includes('dev') }}
+        dpr={[1, 2]}
+        flat
+        camera={{ near: 0.04, far: 160, fov: 64 }}
+        onCreated={({ gl, scene, camera, invalidate }) => { gl.toneMapping = NoToneMapping; exposeForTesting(gl, scene, camera, invalidate) }}
+        frameloop={location.search.includes('still') ? 'never' : 'always'}
+      >
+        <Sky />
+        <Suspense fallback={null}><House /></Suspense>
+        <Player />
+      </Canvas>
+      <Stick />
+      <Hud />
+    </>
+  )
+}

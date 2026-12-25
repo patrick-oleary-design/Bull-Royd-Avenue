@@ -1,0 +1,133 @@
+/**
+ * Works out the daylight in the house and saves it as one picture.
+ *   npm run bake            (about three minutes on two cores)
+ *   npm run bake -- 32      a quick, grainy one
+ * Needs a C compiler: on a Mac, `xcode-select --install` once.
+ */
+import { build } from 'esbuild'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { deflateSync } from 'node:zlib'
+
+const here = dirname(fileURLToPath(import.meta.url)), tmp = join(here, 'out'), root = join(here, '../..')
+mkdirSync(tmp, { recursive: true }); mkdirSync(join(root, 'public/bake'), { recursive: true })
+const samples = Number(process.argv[2] ?? 400)
+
+await build({ entryPoints: [join(here, 'scene.ts')], bundle: true, platform: 'node', format: 'esm', outfile: join(tmp, 'scene.mjs'), logLevel: 'error' })
+const { house, buildHome, triangles, fingerprint, TONES, sunDirection } = await import(pathToFileURL(join(tmp, 'scene.mjs')).href + `?${Date.now()}`)
+const { faces, atlas } = buildHome(house), mesh = triangles(faces, atlas)
+const lin = (h) => [1, 3, 5].map((i) => ((parseInt(h.slice(i, i + 2), 16) / 255 + 0.055) / 1.055) ** 2.4)
+
+// A bright morning at the start of spring, 21 March, 10:15
+const SUN = { day: 80, hours: 10.25 }
+const sun = sunDirection(house.place, SUN.day, SUN.hours)
+const env = [...sun, 13, 11.6, 9.6, 1.25, 1.3, 1.35, 0.72, 0.9, 1.2]
+
+// Which texels are really on the surface, and where each one is
+const texels = [], where = []
+const inside = (poly, x, y) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [a, b] = poly[i], [p, q] = poly[j]; if (b > y !== q > y && x < ((p - a) * (y - b)) / (q - b) + a) c = !c } return c }
+faces.forEach((f, fi) => {
+  const [cx, cy, w, h] = f.chart, [x0, y0, x1, y1] = f.box, sx = (x1 - x0) / w, sy = (y1 - y0) / h
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const s = x0 + (i + 0.5) * sx, t = y0 + (j + 0.5) * sy
+    if (!f.polys.some((p) => inside(p, s, t))) continue
+    texels.push(...[0, 1, 2].map((k) => f.o[k] + f.u[k] * s + f.v[k] * t), f.n[0] + (w > 7 && h > 7 && (i | j) & 1 ? 10 : 0), f.n[1], f.n[2], ...f.u.map((q) => q * sx), ...f.v.map((q) => q * sy))
+    where.push(fi, cx + i, cy + j)
+  }
+})
+const nt = mesh.index.length / 3, nx = texels.length / 12
+const [W, H] = atlas
+const head = new Int32Array([nt, nx, W, H]), tris = new Float32Array(nt * 18)
+for (let t = 0; t < nt; t++) {
+  for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) tris[t * 18 + k * 3 + c] = mesh.position[mesh.index[t * 3 + k] * 3 + c]
+  for (let k = 0; k < 3; k++) { const i = mesh.index[t * 3 + k]; tris[t * 18 + 12 + k * 2] = mesh.uv[i * 2] * W; tris[t * 18 + 13 + k * 2] = mesh.uv[i * 2 + 1] * H }
+  tris.set(lin(TONES[faces[mesh.face[mesh.index[t * 3]]].tone]), t * 18 + 9)
+}
+const spot = new Int32Array(nx), charts = new Int32Array(W * H).fill(-1)
+for (let i = 0; i < nx; i++) spot[i] = where[i * 3 + 2] * W + where[i * 3 + 1]
+faces.forEach((f, fi) => { const [cx, cy, w, h] = f.chart; for (let j = 0; j < h; j++) charts.fill(fi, (cy + j) * W + cx, (cy + j) * W + cx + w) })
+writeFileSync(join(tmp, 'scene.bin'), Buffer.concat([head, new Float32Array(env), tris, new Float32Array(texels), spot, charts].map((a) => Buffer.from(a.buffer))))
+console.log(`${faces.length} surfaces, ${nt} triangles, ${nx} texels, ${samples} samples; sun ${sun.map((v) => v.toFixed(2))}`)
+execFileSync(process.env.CC ?? 'cc', ['-O3', '-march=native', '-ffast-math', join(here, 'light.c'), '-o', join(tmp, 'light'), '-lm', '-lpthread'])
+console.time('light')
+execFileSync(join(tmp, 'light'), [join(tmp, 'scene.bin'), join(tmp, 'light.bin'), String(samples)], { stdio: 'inherit' })
+console.timeEnd('light')
+
+const raw = readFileSync(join(tmp, 'light.bin')), light = new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4)
+const bounce = new Float32Array(W * H * 3), direct = new Float32Array(W * H), ok = new Uint8Array(W * H)
+for (let i = 0; i < nx; i++) {
+  const p = spot[i], sampled = texels[i * 12 + 3] < 5
+  if (sampled && !light[p * 5 + 4]) continue // it's inside something: nobody will see it, and it would darken its neighbours
+  ok[p] = sampled ? 1 : 2; direct[p] = light[p * 5 + 3]
+  for (let c = 0; c < 3; c++) bounce[p * 3 + c] = light[p * 5 + c]
+}
+// Smooth the bounced light inside each patch (never across an edge), then fill the gaps and the border
+const film = (v) => { const a = v * (v + 0.0245786) - 0.000090537, b = v * (0.983729 * v + 0.432951) + 0.238081; return Math.min(1, Math.max(0, a / b)) }
+const px = new Uint8Array(W * H * 3)
+for (const f of faces) {
+  const [cx, cy, w, h] = f.chart, n = w * h
+  let a = new Float32Array(n * 3), good = new Uint8Array(n)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = (cy + j) * W + cx + i, q = j * w + i; good[q] = ok[p]; for (let c = 0; c < 3; c++) a[q * 3 + c] = bounce[p * 3 + c] }
+  { // the in-between texels: from whichever neighbours were worked out
+    const b = a.slice(), g2 = good.slice()
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = j * w + i; if (good[q] !== 2) continue
+      let m = 0; const s = [0, 0, 0]
+      for (let r = 1; r < 4 && !m; r++) for (let y = Math.max(0, j - r); y <= Math.min(h - 1, j + r); y++) for (let x = Math.max(0, i - r); x <= Math.min(w - 1, i + r); x++) if (good[y * w + x] === 1) { m++; for (let c = 0; c < 3; c++) s[c] += a[(y * w + x) * 3 + c] }
+      if (m) { g2[q] = 1; for (let c = 0; c < 3; c++) b[q * 3 + c] = s[c] / m } else g2[q] = 0
+    }
+    a = b; good = g2
+  }
+  for (const step of [1, 2, 1]) for (const [dx, dy] of [[1, 0], [0, 1]]) {
+    const b = new Float32Array(n * 3)
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = j * w + i; if (!good[q]) continue
+      const l0 = a[q * 3 + 1]; let sum = 0, r = 0, g = 0, bl = 0
+      for (let k = -2; k <= 2; k++) {
+        const x = i + k * step * dx, y = j + k * step * dy; if (x < 0 || y < 0 || x >= w || y >= h) continue
+        const m = y * w + x; if (!good[m]) continue
+        const d = (a[m * 3 + 1] - l0) / (l0 * 0.3 + 1e-4), wt = [0.38, 0.25, 0.06][Math.abs(k)] * Math.exp(-d * d)
+        sum += wt; r += a[m * 3] * wt; g += a[m * 3 + 1] * wt; bl += a[m * 3 + 2] * wt
+      }
+      b[q * 3] = r / sum; b[q * 3 + 1] = g / sum; b[q * 3 + 2] = bl / sum
+    }
+    a = b
+  }
+  const E = new Float32Array(n * 3)
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = j * w + i; if (good[q]) { const s = direct[(cy + j) * W + cx + i]; for (let c = 0; c < 3; c++) E[q * 3 + c] = a[q * 3 + c] + s * env[3 + c] } }
+  for (let pass = 0, left = true; left && pass < 600; pass++) {
+    left = false; const now = good.slice(); let any = false
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const q = j * w + i; if (good[q]) continue
+      let m = 0; const s = [0, 0, 0]
+      for (const [x, y] of [[i - 1, j], [i + 1, j], [i, j - 1], [i, j + 1]]) { if (x < 0 || y < 0 || x >= w || y >= h || !good[y * w + x]) continue; m++; for (let c = 0; c < 3; c++) s[c] += E[(y * w + x) * 3 + c] }
+      if (m) { now[q] = 1; any = true; for (let c = 0; c < 3; c++) E[q * 3 + c] = s[c] / m } else left = true
+    }
+    good = now; if (!any) break
+  }
+  // Outside is exposed for the sun. Inside opens up the shadows, as your eyes would
+  const expose = f.inside ? (e) => 0.92 * (Math.max(0, e) + 0.02) ** 0.56 : (e) => 0.1 * (e + 0.5)
+  for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) {
+    const q = Math.min(h - 1, Math.max(0, j)) * w + Math.min(w - 1, Math.max(0, i)), p = (cy + j) * W + cx + i
+    for (let c = 0; c < 3; c++) {
+      const y = film(expose(E[q * 3 + c])), srgb = y <= 0.0031308 ? y * 12.92 : 1.055 * y ** (1 / 2.4) - 0.055
+      px[p * 3 + c] = Math.min(255, Math.max(0, Math.floor(srgb * 255 + ((i * 37 + j * 71 + c * 17) % 16 + 16) % 16 / 16)))
+    }
+  }
+}
+// PNG, the short way. Row 0 is the bottom of the atlas, so write it upside down.
+const crcT = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0 })
+const crc = (b) => { let c = ~0; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return ~c >>> 0 }
+const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(8); o.writeUInt32BE(d.length); o.writeUInt32BE(crc(b), 4); return Buffer.concat([o.subarray(0, 4), b, o.subarray(4)]) }
+const rows = Buffer.alloc((W * 3 + 1) * H)
+for (let y = 0; y < H; y++) {
+  const at = y * (W * 3 + 1), s = (H - 1 - y) * W * 3; rows[at] = 1
+  for (let x = 0; x < W * 3; x++) rows[at + 1 + x] = (px[s + x] - (x > 2 ? px[s + x - 3] : 0)) & 255
+}
+const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2
+const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+writeFileSync(join(root, 'public/bake/light.png'), png)
+writeFileSync(join(root, 'src/homes/bull-royd-avenue/light.json'), JSON.stringify({ house: fingerprint(mesh), sun: SUN, samples }) + '\n')
+console.log(`public/bake/light.png  ${W}×${H}  ${(png.length / 1e6).toFixed(1)} MB`)

@@ -1,0 +1,29 @@
+# Bull Royd Avenue: notes for Claude
+
+Patrick's childhood home, rebuilt as a first-person walk in the browser. He'll add moments from different eras: decor, people, events. The larger aim is an app where anyone can upload video, photos, floor plans or lidar and get back a place that mattered to them. Patrick is the creative director; Claude is technical partner and lead developer. Sister project: Stuck in 28B (same stack, same working agreement).
+
+## Working agreement
+
+- Explain significant systems or architecture choices before building them, with alternatives.
+- Small, visible steps. Always leave it runnable.
+- Pragmatic: no generic engine, few dependencies.
+- **Keep `docs/MAKING.md` going.** It's the record that the product will be built from: what was done, what it took, what went wrong, what a machine could do instead.
+- Keep `STATUS.md` and `docs/MEASUREMENTS.md` current.
+
+## Conventions
+
+- Metres. Seen from above +x is right, +z is down the plan (towards the street), so walking in is −Z, as in 28B. y = 0 is the ground-floor carpet. x = 0, z = 0 is the inside corner of the kitchen.
+- `src/homes/bull-royd-avenue/house.ts` is the only place that knows about this house. Nothing in `src/home` should.
+- Everything in it says how sure we are: `plan`, `photo` or `guess`. When Patrick confirms or corrects something, change that too.
+- When a photo and the plan disagree, the photo wins, with a note.
+- Surfaces belong to rooms (`Face.room`, `part`), so one room can change without its neighbour.
+- Light is baked: `npm run bake` after any change to the geometry. If you forget, the page notices and falls back to flat light.
+- Before saying it works: `npm run build`, `npm run test:walk`, and look at it (`tools/look.mjs`).
+
+## Privacy
+
+The repository is public, someone else lives there now, and it will hold family memories. Don't commit reference photos, videos, or anything personal without asking.
+
+## Look
+
+Not chosen yet. The plain plaster and the neutral buttons are placeholders. Propose directions rather than inventing one.
