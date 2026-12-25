@@ -4,7 +4,7 @@ A house you can walk through in the browser, rebuilt from a floor plan, estate a
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20 or newer.
+You need [Node.js](https://nodejs.org) 20 or newer. On a Mac, double-click `Start Bull Royd Avenue.command`: it opens in your browser by itself. Or, in Terminal:
 
 ```bash
 npm install      # first time only
