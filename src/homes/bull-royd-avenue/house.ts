@@ -1,4 +1,5 @@
-import type { Block, Home, Opening, P2, Room, Sure, Tone } from '../../home/types'
+import type { Block, Home, Leaf, Opening, P2, Room, Sure } from '../../home/types'
+import { arched, glazed, halfGlazed, oneOver, sixPanel } from '../../home/joinery'
 import measured from '../../../tools/measure/cameras.json'
 
 /**
@@ -90,6 +91,16 @@ const rooms: Room[] = [
   { id: 'bedroom-3', name: 'Bedroom 3', level: 'first', skirting: true, pictureRail: 1.92, outline: rect(0, 4.8, HALL_R, WING), slopes: [{ side: 'left', line: 0 }], sure: 'photo', note: 'The plan draws the front flush upstairs and gives 2.27 m deep. The photos show the gable wing steps forward on both floors, so it is 2.62 m here.' },
 ]
 
+/**
+ * The doors. The ones in the 2025 tour are the ones that were there in the 1990s,
+ * under black and white paint: varnished pine, as the inside of the toilet door still is.
+ */
+const BRASS = '#b08d3e', UPVC = '#eff1f0'
+const DOWN: Leaf = { ...glazed('etched'), finish: 'pine', handle: { kind: 'lever', y: 0.42, colour: BRASS } }
+const up = (n: 2 | 3): Leaf => ({ ...oneOver(n), finish: 'pine', handle: { kind: 'lever', y: 0.555, colour: BRASS } })
+const BED1: Leaf = { ...sixPanel, finish: 'pine', handle: { kind: 'lever', y: 0.52, colour: BRASS } }
+const CUPBOARD: Leaf = { ...oneOver(2), finish: 'pine', handle: { kind: 'knob', y: 0.5, colour: '#4a3a22' } }
+
 // --- doors and windows -----------------------------------------------------
 type More = Partial<Opening> & { sure: Sure }
 /** Through a wall that runs across the plan (z is constant). `near` is the first z. */
@@ -104,37 +115,40 @@ const DOOR = 1.98 // 6'6"
 const THIRDS = [0.33, 0.67]
 
 const openings: Opening[] = [
-  across('front-door', 'door', 'ground', [1.27, 2.06], [WING, WING + OUT], [0, 2.0], { sure: 'photo', name: 'front door', hinge: 1, open: 88, shut: true, outside: true }),
-  across('porch-door', 'door', 'ground', [1.27, 2.06], [6.3, 6.42], [0, DOOR], { sure: 'photo', name: 'porch door', hinge: 1, open: 88 }),
-  across('hall-cupboard-door', 'door', 'ground', [0.18, 0.93], [6.3, 6.42], [0, DOOR], { sure: 'plan', name: 'hall cupboard', hinge: 0, open: 96, shut: true }),
-  across('hall-cupboard-window', 'window', 'ground', [0.2, 0.7], [WING, WING + OUT], [1.46, 2.0], { sure: 'photo' }),
-  along('hall-dining-door', 'door', 'ground', [ROOM_L, HALL_R], [2.96, 3.71], [0, DOOR], { sure: 'photo', name: 'dining room door', hinge: 0, open: 100, note: 'The plan opens this into the hall. In the tour it sits flush on the dining room side, so it opens that way.' }),
-  across('kitchen-door', 'door', 'ground', [0.91, 1.65], [2.75, 2.86], [0, DOOR], { sure: 'photo', name: 'kitchen door', hinge: 1, open: 90 }),
-  across('pantry-door', 'door', 'ground', [0.12, 0.7], [2.41, 2.51], [0, 1.64], { sure: 'guess', name: 'cupboard under the stairs', hinge: 1, open: 98, shut: true, note: 'It looks almost full height in the tour, but the stairs are right above it.' }),
-  along('side-door', 'door', 'ground', [0, -OUT], [1.3, 2.1], [0, 2.0], { sure: 'photo', name: 'side door', hinge: 0, open: 88, shut: true, outside: true }),
-  across('kitchen-window', 'window', 'ground', [0.63, 1.62], [0, -OUT], [1.02, 1.99], { sure: 'photo', uprights: [0.5] }),
-  across('dining-window', 'window', 'ground', [3.36, 4.94], [0, -OUT], [0.7, 2.04], { sure: 'photo', uprights: THIRDS }),
+  across('front-door', 'door', 'ground', [1.27, 2.06], [WING, WING + OUT], [0, 2.0], { sure: 'photo', name: 'front door', leaf: { ...arched('vine', 'vineLow'), colour: UPVC, letterbox: 0.425, handle: { kind: 'lever', y: 0.5, colour: '#c9b06a' } }, hinge: 1, open: 88, shut: true, outside: true }),
+  across('porch-door', 'door', 'ground', [1.27, 2.06], [6.3, 6.42], [0, DOOR], { sure: 'photo', name: 'porch door', leaf: DOWN, hinge: 1, open: 88 }),
+  across('hall-cupboard-door', 'door', 'ground', [0.18, 0.93], [6.3, 6.42], [0, DOOR], { sure: 'plan', name: 'hall cupboard', leaf: CUPBOARD, hinge: 0, open: 96, shut: true }),
+  across('hall-cupboard-window', 'window', 'ground', [0.2, 0.7], [WING, WING + OUT], [1.46, 2.0], { sure: 'photo', openers: [0], ledge: true }),
+  along('hall-dining-door', 'door', 'ground', [ROOM_L, HALL_R], [2.96, 3.71], [0, DOOR], { sure: 'photo', name: 'dining room door', leaf: DOWN, hinge: 0, open: 100, note: 'The plan opens this into the hall. In the tour it sits flush on the dining room side, so it opens that way.' }),
+  across('kitchen-door', 'door', 'ground', [0.91, 1.65], [2.75, 2.86], [0, DOOR], { sure: 'photo', name: 'kitchen door', leaf: DOWN, hinge: 1, open: 90 }),
+  across('pantry-door', 'door', 'ground', [0.12, 0.7], [2.41, 2.51], [0, 1.64], { sure: 'guess', name: 'cupboard under the stairs', leaf: { ...oneOver(1), finish: 'pine', handle: { kind: 'knob', y: 0.53, colour: '#26241f' } }, hinge: 1, open: 98, shut: true, note: 'It looks almost full height in the tour, but the stairs are right above it.' }),
+  along('side-door', 'door', 'ground', [0, -OUT], [1.3, 2.1], [0, 2.0], { sure: 'photo', name: 'side door', leaf: { ...halfGlazed('rippled'), colour: UPVC, handle: { kind: 'lever', y: 0.5, colour: '#c9a95a' } }, hinge: 0, open: 88, shut: true, outside: true }),
+  across('kitchen-window', 'window', 'ground', [0.63, 1.62], [0, -OUT], [1.02, 1.99], { sure: 'photo', uprights: [0.5], openers: [0], ledge: true, hood: 'dash' }),
+  across('dining-window', 'window', 'ground', [3.36, 4.94], [0, -OUT], [0.7, 2.04], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true, hood: 'dash' }),
   across('arch', 'arch', 'ground', [2.86, 5.47], [3.75, 3.87], [0, 1.96], { sure: 'photo', carpet: 'fleur', note: 'The plan draws this 2.16 m wide. In the photos it is 2.6 m.' }),
   across('bay', 'arch', 'ground', [3.35, 4.97], [FRONT, FRONT], [0, 2.04], { sure: 'photo' }),
   { id: 'bay-left', kind: 'window', level: 'ground', near: [[3.4, 7.0736], [3.77, 7.3964]], far: [[3.29, 7.2797], [3.6694, 7.5385]], y: [0.66, 2.0], sure: 'photo' },
-  { id: 'bay-middle', kind: 'window', level: 'ground', near: [[3.87, 7.44], [4.45, 7.44]], far: [[3.87, 7.6], [4.45, 7.6]], y: [0.66, 2.0], sure: 'photo' },
+  { id: 'bay-middle', kind: 'window', openers: [0], level: 'ground', near: [[3.87, 7.44], [4.45, 7.44]], far: [[3.87, 7.6], [4.45, 7.6]], y: [0.66, 2.0], sure: 'photo' },
   { id: 'bay-right', kind: 'window', level: 'ground', near: [[4.92, 7.0736], [4.55, 7.3964]], far: [[5.03, 7.2797], [4.6506, 7.5385]], y: [0.66, 2.0], sure: 'photo' },
 
-  across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', name: 'bathroom door', hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
-  along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', name: 'toilet door', hinge: 0, open: 88 }),
-  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', hinge: 1, open: 172 }),
-  along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', hinge: 1, open: 172 }),
-  across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', name: 'Bedroom 3 door', hinge: 1, open: 88 }),
-  along('bathroom-window', 'window', 'first', [0, -OUT], [0.74, 1.28], [1.05, 1.98], { sure: 'photo' }),
-  along('toilet-window', 'window', 'first', [0, -OUT], [1.75, 2.17], [1.15, 1.98], { sure: 'photo' }),
-  along('stair-window', 'window', 'first', [0, -OUT], [2.68, 3.34], [0.16, 1.29], { sure: 'photo', uprights: [0.5], note: 'The plan puts this 65 cm nearer the street. In the photos it is right in the corner, over the turn of the stairs.' }),
-  across('bedroom-1-window', 'window', 'first', [3.36, 4.94], [0, -OUT], [0.74, 1.95], { sure: 'photo', uprights: THIRDS }),
-  across('bedroom-2-window', 'window', 'first', [3.44, 5.04], [FRONT, FRONT + 0.21], [0.65, 1.92], { sure: 'photo', uprights: THIRDS }),
-  across('bedroom-3-window', 'window', 'first', [0.53, 1.57], [WING, WING + OUT], [0.67, 1.87], { sure: 'photo', crossbars: [0.68] }),
+  across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', name: 'bathroom door', leaf: up(2), hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
+  along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', name: 'toilet door', leaf: up(2), hinge: 0, open: 88 }),
+  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', leaf: BED1, hinge: 1, open: 172 }),
+  along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', leaf: up(3), hinge: 1, open: 172 }),
+  across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', name: 'Bedroom 3 door', leaf: up(3), hinge: 1, open: 88 }),
+  along('bathroom-window', 'window', 'first', [0, -OUT], [0.74, 1.28], [1.05, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
+  along('toilet-window', 'window', 'first', [0, -OUT], [1.75, 2.17], [1.15, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
+  along('stair-window', 'window', 'first', [0, -OUT], [2.68, 3.34], [0.16, 1.29], { sure: 'photo', openers: [0], ledge: true, hood: 'dash', note: 'The plan puts this 65 cm nearer the street. In the photos it is right in the corner, over the turn of the stairs.' }),
+  across('bedroom-1-window', 'window', 'first', [3.36, 4.94], [0, -OUT], [0.74, 1.95], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true }),
+  across('bedroom-2-window', 'window', 'first', [3.44, 5.04], [FRONT, FRONT + 0.21], [0.65, 1.92], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true }),
+  across('bedroom-3-window', 'window', 'first', [0.53, 1.57], [WING, WING + OUT], [0.67, 1.87], { sure: 'photo', openers: [0], ledge: true, hood: 'dash', note: 'One big pane in the 2008 street picture. The top opener came later.' }),
 ]
 
 // --- solid things that are on the plan ---------------------------------------
 const block = (id: string, kind: Block['kind'], layer: Block['layer'], outline: P2[], y0: number, y1: number, sure: Sure, more: Partial<Block> = {}): Block => ({ id, kind, layer, outline, y0, y1, sure, ...more })
+
+/** A rough circle, for pots. */
+const round = (x: number, z: number, r: number): P2[] => Array.from({ length: 10 }, (_, i) => [x + Math.cos((i / 10) * 2 * Math.PI) * r, z + Math.sin((i / 10) * 2 * Math.PI) * r])
 
 const blocks: Block[] = [
   // Cupboards built into the house
@@ -165,29 +179,45 @@ const blocks: Block[] = [
   block('back-shelf', 'fitting', 'ground', rect(5.4, 0.98, 5.61, 2.79), 0.87, 0.91, 'photo', { finish: 'slab' }),
   block('back-hearth', 'fitting', 'ground', [[5.45, 1.2], [5.19, 1.25], [5.19, 2.5], [5.45, 2.55]], G0, 0.045, 'photo', { finish: 'slab' }),
   // Outside
-  block('front-step-top', 'outside', 'out', rect(1.12, 7.64, 2.41, 8.35), LAND, -0.07, 'photo', { tone: 'paving', step: true }),
-  block('front-step', 'outside', 'out', rect(0.8, 7.64, 1.12, 8.35), LAND, -0.2, 'photo', { tone: 'paving', step: true }),
-  block('side-step', 'outside', 'out', rect(-0.58, 1.25, -OUT, 2.15), LAND, -0.17, 'guess', { tone: 'paving', step: true, note: 'The side door opens onto the alley beside the garage, 34 cm below the floor. One step or two?' }),
-  block('canopy', 'outside', 'out', rect(-0.12, 7.64, 2.38, 7.96), 2.23, 2.31, 'photo', { tone: 'trim' }),
-  block('garage', 'outside', 'out', rect(-4.15, 3, -1.65, 8), LAND, 1.86, 'photo', { tone: 'neighbour', note: 'Position from the aerial photo. There in 2001 too.' }),
-  block('chimney', 'outside', 'roof', rect(5.93, 3.1, 6.63, 3.92), 7.2, 9.05, 'photo', { tone: 'outer' }),
-  block('kitchen-chimney', 'outside', 'roof', rect(0.15, 0.5, 0.6, 1.05), 5.34, 6.5, 'guess', { tone: 'outer' }),
+  block('front-step-top', 'outside', 'out', rect(1.12, 7.64, 2.41, 8.35), LAND, -0.07, 'photo', { finish: 'flag', step: true }),
+  block('front-step', 'outside', 'out', rect(0.8, 7.64, 1.12, 8.35), LAND, -0.2, 'photo', { finish: 'flag', step: true }),
+  block('side-step', 'outside', 'out', rect(-0.52, 1.25, -OUT, 2.15), LAND, -0.12, 'photo', { finish: 'flag', step: true, note: 'There are steps by the wall in the 2008 street picture.' }),
+  block('side-step-low', 'outside', 'out', rect(-0.82, 1.25, -0.52, 2.15), LAND, -0.23, 'photo', { finish: 'flag', step: true }),
+  block('canopy', 'outside', 'out', rect(-0.12, 7.64, 2.38, 7.96), 2.2, 2.32, 'photo', { colour: '#e9e9e6' }),
+  block('canopy-lead', 'outside', 'out', rect(-0.15, 7.64, 2.41, 7.99), 2.32, 2.345, 'photo', { colour: '#a7abad' }),
+  ...[0.02, 1.13, 2.24].map((x, i) => block(`canopy-bracket-${i}`, 'outside', 'out', rect(x, 7.64, x + 0.07, 7.84), 2.06, 2.2, 'photo', { colour: '#dfe0dc' })),
+  // Over the bay: a white board, a moulding, and a lead top
+  block('bay-moulding', 'outside', 'ground', [[3.06, 7.24], [3.7, 7.7], [4.62, 7.7], [5.26, 7.24]], 2.24, 2.34, 'photo', { colour: '#e9e9e6' }),
+  block('bay-lead', 'outside', 'ground', [[3.03, 7.24], [3.69, 7.72], [4.63, 7.72], [5.29, 7.24]], 2.34, 2.365, 'photo', { colour: '#a7abad' }),
+  block('bay-ledge', 'outside', 'ground', [[3.1, 7.24], [3.71, 7.68], [4.61, 7.68], [5.22, 7.24], [5.0882, 7.24], [4.56, 7.6], [3.76, 7.6], [3.2318, 7.24]], 0.6, 0.655, 'photo', { colour: '#eceded' }),
+  // The garage: pebbly concrete panels, a white ribbed door, dark red timber
+  block('garage-roof', 'outside', 'out', rect(-4.25, 2.95, -1.55, 8.06), 1.86, 1.9, 'photo', { colour: '#5b5853' }),
+  block('garage-door', 'outside', 'out', rect(-3.92, 8, -1.88, 8.03), LAND, 1.62, 'photo', { finish: 'ribbed' }),
+  ...[-4.17, -1.88].map((x, i) => block(`garage-post-${i}`, 'outside', 'out', rect(x, 8, x + 0.25, 8.05), LAND, 1.62, 'photo', { colour: '#5a2f2c' })),
+  block('garage-board', 'outside', 'out', rect(-4.25, 8, -1.55, 8.09), 1.62, 1.95, 'photo', { colour: '#5a2f2c' }),
+  block('garage', 'outside', 'out', rect(-4.15, 3, -1.65, 8), LAND, 1.86, 'photo', { finish: 'dash', note: 'Position from the aerial photo. There in 2001 too.' }),
+  block('chimney', 'outside', 'roof', rect(5.93, 3.1, 6.63, 3.92), 7.2, 9.0, 'photo', { finish: 'dash' }),
+  block('chimney-cap', 'outside', 'roof', rect(5.87, 3.04, 6.69, 3.98), 9.0, 9.08, 'photo', { finish: 'dressing' }),
+  ...[3.28, 3.56].flatMap((z, i) => [6.1, 6.36].map((x, j) => block(`chimney-pot-${i}${j}`, 'outside', 'roof', round(x, z, 0.1), 9.08, 9.42, 'photo', { colour: '#a5583f' }))),
+  block('kitchen-chimney', 'outside', 'roof', rect(0.15, 0.5, 0.6, 1.05), 5.34, 6.45, 'photo', { finish: 'dash' }),
+  block('kitchen-chimney-cap', 'outside', 'roof', rect(0.08, 0.43, 0.67, 1.12), 6.45, 6.53, 'photo', { finish: 'dressing' }),
 ]
 
 // --- the garden, from the aerial photo ------------------------------------
-const run = (id: string, points: P2[], thick: number, height: number, sure: Sure, tone: Tone = 'neighbour'): Block[] =>
+const run = (id: string, points: P2[], thick: number, height: number, sure: Sure, how: Partial<Block> = {}): Block[] =>
   points.slice(1).map((b, i) => {
     const a = points[i]
     const l = Math.hypot(b[0] - a[0], b[1] - a[1])
     const nx = (-(b[1] - a[1]) / l) * (thick / 2), nz = ((b[0] - a[0]) / l) * (thick / 2)
-    return block(`${id}-${i + 1}`, 'outside', 'out', [[a[0] - nx, a[1] - nz], [b[0] - nx, b[1] - nz], [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz]], LAND, LAND + height, sure, { tone })
+    return block(`${id}-${i + 1}`, 'outside', 'out', [[a[0] - nx, a[1] - nz], [b[0] - nx, b[1] - nz], [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz]], LAND, LAND + height, sure, how)
   })
 blocks.push(
-  ...run('garden-wall', [[-4.2, 2.9], [-3.4, 0], [-2, -3.3], [-0.5, -7.5], [0.5, -10.8]], 0.22, 1.1, 'photo'),
-  ...run('garden-fence', [[6.3, -0.24], [5.75, -2], [5.35, -5], [4.95, -8], [4.8, -10.8]], 0.06, 1.7, 'photo'),
-  ...run('garden-end', [[0.5, -10.8], [4.8, -10.8]], 0.06, 1.7, 'guess'),
-  ...run('front-hedge', [[-0.6, 12.9], [5.9, 12.9], [6.3, 7.4]], 0.6, 0.95, 'photo', 'grass'),
-  ...run('drive-hedge', [[-4.6, 8], [-5.6, 13.6]], 0.7, 1.3, 'photo', 'grass'),
+  ...run('garden-wall', [[-4.2, 2.9], [-3.4, 0], [-2, -3.3], [-0.5, -7.5], [0.5, -10.8]], 0.22, 1.1, 'photo', { finish: 'walling' }),
+  ...run('garden-fence', [[6.3, -0.24], [5.75, -2], [5.35, -5], [4.95, -8], [4.8, -10.8]], 0.06, 1.7, 'photo', { finish: 'fence' }),
+  ...run('garden-end', [[0.5, -10.8], [4.8, -10.8]], 0.06, 1.7, 'guess', { finish: 'fence' }),
+  block('kerb-left', 'outside', 'out', rect(-24, 16.28, -5.6, 16.4), LAND, LAND + 0.07, 'photo', { finish: 'flag', soft: true }), block('kerb-right', 'outside', 'out', rect(-0.7, 16.28, 24, 16.4), LAND, LAND + 0.07, 'photo', { finish: 'flag', soft: true }),
+  ...run('front-hedge', [[-0.6, 12.9], [5.9, 12.9], [6.3, 7.4]], 0.6, 0.95, 'photo', { finish: 'hedge' }),
+  ...run('drive-hedge', [[-4.9, 8], [-5.8, 13]], 0.7, 1.1, 'photo', { finish: 'hedge' }),
 )
 
 /** Next door, the other half of the pair: ours, mirrored. Without its later dormer and extension. */
@@ -195,8 +225,48 @@ const mirror = (p: P2): P2 => [2 * (PARTY + 0.2) - p[0], p[1]]
 const shellUp: P2[] = [[-OUT, -OUT], [PARTY + 0.2, -OUT], [PARTY + 0.2, 7.24], [2.41, 7.24], [2.41, 7.64], [-OUT, 7.64]]
 const next = shellUp.map(mirror)
 blocks.push(
-  block('next-door', 'outside', 'out', next, LAND, 4.95, 'photo', { tone: 'neighbour' }),
-  block('other-side', 'outside', 'out', [[-6.4, 1.4], [-4.6, -2.9], [-3.1, -7.4], [-8.6, -10.6], [-12.6, -1.4]], LAND, 3.9, 'guess', { tone: 'neighbour' }),
+  block('next-door', 'outside', 'out', next, LAND, 4.95, 'photo', { finish: 'dash' }),
+  block('other-side', 'outside', 'out', [[-6.4, 1.4], [-4.6, -2.9], [-3.1, -7.4], [-8.6, -10.6], [-12.6, -1.4]], LAND, 3.9, 'guess', { finish: 'dash', roof: { rise: 2.7, finish: 'tiles' } }),
+)
+
+// The stone at the corners of the gable wing: long and short, a hair proud of the pebble-dash
+const corner = (id: string, x: number, side: 1 | -1, flank: boolean): Block[] => Array.from({ length: 16 }, (_, i) => {
+  const y = -0.04 + i * 0.312, w = i % 2 ? 0.2 : 0.29, top = Math.min(4.9, y + 0.312)
+  const front = block(`${id}-${i}`, 'outside', i < 9 ? 'ground' : 'first', side > 0 ? rect(x, 7.64, x + w, 7.652) : rect(x - w, 7.64, x, 7.652), y, top, 'photo', { finish: 'dressing' })
+  return flank ? [front, block(`${id}-side-${i}`, 'outside', i < 9 ? 'ground' : 'first', rect(x - 0.012, 7.652 - (0.49 - w), x, 7.652), y, top, 'photo', { finish: 'dressing' })] : [front]
+}).flat()
+const ours: Block[] = [
+  ...corner('corner-left', -OUT, 1, true), ...corner('corner-right', 2.41, -1, false),
+  // Big stones where the gable meets the eaves, and a small stone diamond
+  block('kneeler-left', 'outside', 'first', rect(-0.42, 7.64, 0.2, 7.7), 4.62, 4.9, 'photo', { finish: 'dressing' }),
+  block('kneeler-right', 'outside', 'first', rect(1.99, 7.64, 2.62, 7.7), 4.62, 4.9, 'photo', { finish: 'dressing' }),
+]
+blocks.push(...ours)
+// The same on next door, with windows you can't see into
+const theirs = (b: Block): Block => ({ ...b, id: `${b.id}-next`, layer: 'out', outline: b.outline.map(mirror) })
+blocks.push(...[...ours, ...blocks.filter((b) => /^(canopy|bay-)/.test(b.id))].filter((b) => !b.id.includes('-side-')).map(theirs))
+const blind = (id: string, x0: number, x1: number, y0: number, y1: number, z: number, out: 1 | -1, lights: number, colour = '#39434a'): Block[] => {
+  const [a, b] = [mirror([x1, 0])[0], mirror([x0, 0])[0]], w = (b - a) / lights, at = (d: number, e: number): [number, number] => (out > 0 ? [z + d, z + e] : [z - e, z - d])
+  const [z0, z1] = at(0.001, 0.025), [g0, g1] = at(0.02, 0.028)
+  return [
+    block(`${id}-frame`, 'outside', 'out', rect(a, z0, b, z1), y0, y1, 'photo', { colour: '#eef0ef' }),
+    ...Array.from({ length: lights }, (_, i) => block(`${id}-glass-${i}`, 'outside', 'out', rect(a + i * w + 0.06, g0, a + (i + 1) * w - 0.06, g1), y0 + 0.07, y1 - 0.07, 'photo', { colour })),
+    block(`${id}-ledge`, 'outside', 'out', rect(a - 0.05, at(0, 0.06)[0], b + 0.05, at(0, 0.06)[1]), y0 - 0.05, y0, 'photo', { colour: '#eceded' }),
+  ]
+}
+blocks.push(
+  ...blind('next-bed-2', 3.44, 5.04, F0 + 0.65, F0 + 1.92, 7.24, 1, 3), ...blind('next-bed-3', 0.53, 1.57, F0 + 0.67, F0 + 1.87, 7.64, 1, 1), ...blind('next-door-door', 1.27, 2.06, 0, 2.0, 7.64, 1, 1, '#e4e6e5'),
+  ...blind('next-bed-1', 3.36, 4.94, F0 + 0.74, F0 + 1.95, -OUT, -1, 3), ...blind('next-dining', 3.36, 4.94, 0.7, 2.04, -OUT, -1, 3), ...blind('next-kitchen', 0.63, 1.62, 1.02, 1.99, -OUT, -1, 2),
+  // Their bay, solid
+  block('next-bay-stone', 'outside', 'out', ([[3.2318, 7.24], [3.76, 7.6], [4.56, 7.6], [5.0882, 7.24]] as P2[]).map(mirror), LAND, 0.6, 'photo', { finish: 'walling' }),
+  block('next-bay', 'outside', 'out', ([[3.2318, 7.24], [3.76, 7.6], [4.56, 7.6], [5.0882, 7.24]] as P2[]).map(mirror), 0.6, 2.24, 'photo', { colour: '#eef0ef' }),
+  ...([[[3.2318, 7.24], [3.76, 7.6]], [[4.56, 7.6], [5.0882, 7.24]]] as [P2, P2][]).map(([a, b], i) => {
+    const d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(d[0], d[1]), n = [-d[1] / l, d[0] / l], at = (k: number, e: number): P2 => [a[0] + d[0] * k + n[0] * e, a[1] + d[1] * k + n[1] * e]
+    return block(`next-bay-glass-${i}`, 'outside', 'out', [at(0.2, 0), at(0.84, 0), at(0.84, 0.006), at(0.2, 0.006)].map(mirror), 0.74, 1.94, 'photo', { colour: '#39434a' })
+  }),
+  block('next-bay-glass', 'outside', 'out', ([[3.86, 7.6], [4.46, 7.6], [4.46, 7.606], [3.86, 7.606]] as P2[]).map(mirror), 0.74, 1.94, 'photo', { colour: '#39434a' }),
+  // Air bricks
+  ...([[-0.234, 6.9, 4.45], [-0.234, 6.9, 2.15], [-0.234, 0.5, 4.5], [-0.234, 1.55, 4.62]] as const).map(([x, z, y], i) => block(`air-brick-${i}`, 'outside', i === 1 ? 'ground' : 'first', rect(x, z, -OUT, z + 0.22), y, y + 0.2, 'photo', { colour: '#b9b4a8' })),
 )
 
 // --- roof ----------------------------------------------------------------------
@@ -224,6 +294,24 @@ const view = (id: string, name: string) => ({
   id, name, at: cam[id].at as [number, number, number], yaw: cam[id].yaw, pitch: cam[id].pitch, fov: (2 * Math.atan(603 / cam[id].f) * 180) / Math.PI,
 })
 
+const bayRun: P2[] = [[3.2318, 7.24], [3.76, 7.6], [4.56, 7.6], [5.0882, 7.24]]
+
+const BLACK = '#33322f', RIDGE = '#8d6353'
+const far = 2 * X
+const pipes: Home['pipes'] = [
+  // Gutters along the eaves
+  ...([[[L - 0.05, 4.8, B], [L - 0.05, 4.8, WF - 0.1]], [[L, 4.8, B - 0.05], [far - L, 4.8, B - 0.05]], [[wingR, 4.8, Fr + 0.05], [far - wingR, 4.8, Fr + 0.05]]] as [[number, number, number], [number, number, number]][]).map(([from, to]) => ({ from, to, size: [0.11, 0.08] as [number, number], colour: BLACK, layer: 'roof' as const })),
+  // Downpipes: by the stair window with its vent through the roof, the back corner, and the line between the two houses
+  { from: [-0.29, LAND, 2.44], to: [-0.29, 4.75, 2.44], size: [0.1, 0.1], colour: BLACK, layer: 'out' }, { from: [-0.29, 5.0, 2.44], to: [-0.29, 5.75, 2.44], size: [0.09, 0.09], colour: BLACK, layer: 'roof' },
+  { from: [0.3, LAND, -0.28], to: [0.3, 4.75, -0.28], size: [0.07, 0.07], colour: BLACK, layer: 'out' }, { from: [6.2, LAND, 7.29], to: [6.2, 4.75, 7.29], size: [0.07, 0.07], colour: BLACK, layer: 'out' },
+  // Ridge and hip tiles
+  ...([[[hipX, ridge, ridgeZ], [far - hipX, ridge, ridgeZ]], [[L, EAVE, B], [hipX, ridge, ridgeZ]], [[wingX, y(wingX - L), valley], [hipX, ridge, ridgeZ]], [[far - L, EAVE, B], [far - hipX, ridge, ridgeZ]], [[far - wingX, y(wingX - L), valley], [far - hipX, ridge, ridgeZ]], [[wingX, y(wingX - L), WF], [wingX, y(wingX - L), valley]], [[far - wingX, y(wingX - L), WF], [far - wingX, y(wingX - L), valley]]] as [[number, number, number], [number, number, number]][]).map(([from, to]) => ({ from, to, size: [0.17, 0.07] as [number, number], colour: RIDGE, layer: 'roof' as const })),
+  // The ends of the rafters, showing under the eaves
+  ...Array.from({ length: 18 }, (_, i) => ({ from: [L + 0.02, 4.72, B + 0.35 + i * 0.44] as [number, number, number], to: [-OUT, 4.92, B + 0.35 + i * 0.44] as [number, number, number], size: [0.05, 0.1] as [number, number], colour: '#6b645a', layer: 'roof' as const })),
+  ...Array.from({ length: 14 }, (_, i) => ({ from: [L + 0.45 + i * 0.44, 4.72, B + 0.02] as [number, number, number], to: [L + 0.45 + i * 0.44, 4.92, -OUT] as [number, number, number], size: [0.05, 0.1] as [number, number], colour: '#6b645a', layer: 'roof' as const })),
+  ...Array.from({ length: 8 }, (_, i) => ({ from: [2.95 + i * 0.44, 4.72, Fr - 0.02] as [number, number, number], to: [2.95 + i * 0.44, 4.92, 7.24] as [number, number, number], size: [0.05, 0.1] as [number, number], colour: '#6b645a', layer: 'roof' as const })),
+]
+
 export const house: Home = {
   id: 'bull-royd-avenue',
   name: 'Bull Royd Avenue',
@@ -241,6 +329,22 @@ export const house: Home = {
     fleur: { file: 'carpet.webp', size: [0.34, 0.3315], average: '#4b413c' },
     gritstone: { file: 'gritstone.webp', size: [1.32, 0.88], average: '#a9957c' },
     slab: { file: 'slab.webp', size: [0.7, 0.7], average: '#c3af96' },
+    dash: { file: 'pebbledash.webp', size: [1.2, 1.2], average: '#9a9084' },
+    walling: { file: 'walling.webp', size: [1.32, 0.88], average: '#8b7e6a' },
+    dressing: { file: 'dressing.webp', size: [0.9, 0.9], average: '#9e937a' },
+    flag: { file: 'drive.webp', size: [1.1, 1.1], average: '#868179' },
+    tiles: { file: 'rooftiles.webp', size: [1.8, 1.5], average: '#7a6965' },
+    drive: { file: 'drive.webp', size: [1.5, 1.5], average: '#868179' },
+    tarmac: { file: 'tarmac.webp', size: [1.5, 1.5], average: '#545455' },
+    lawn: { file: 'lawn.webp', size: [1.6, 1.6], average: '#5b6932' },
+    hedge: { file: 'hedge.webp', size: [1.1, 1.1], average: '#4a5828' },
+    fence: { file: 'fence.webp', size: [0.9, 0.9], average: '#8b7e70' },
+    ribbed: { file: 'ribbed.webp', size: [0.72, 0.72], average: '#d7d9d9' },
+    pine: { file: 'pine.webp', size: [0.62, 0.95], average: '#ba8846' },
+    etched: { file: 'glass-etched.webp', size: [1, 1], average: '#e0e6e4', fit: true, glass: true },
+    vine: { file: 'glass-vine.webp', size: [1, 1], average: '#c8d0c4', fit: true, glass: true },
+    vineLow: { file: 'glass-vine-low.webp', size: [1, 1], average: '#c8d0c4', fit: true, glass: true },
+    rippled: { file: 'glass-rippled.webp', size: [1, 1], average: '#e0e6e6', fit: true, glass: true },
     crt: { file: 'crt.webp', size: [1, 1], average: '#2c2e2b', fit: true },
   },
   heights: [
@@ -251,17 +355,27 @@ export const house: Home = {
   // The second stair from the top crosses the very corner of the kitchen ceiling. Nobody remembers a boxed-in bit, so there isn't one.
   overlaps: [{ room: 'kitchen', x: [0.88, 1.0], y: [2.2, 2.6], z: [2.5, 2.76] }],
   shell: [
-    { level: 'ground', y0: LAND, y1: 2.68, outline: [[-OUT, -OUT], [X, -OUT], [X, 7.24], [5.0882, 7.24], [4.56, 7.6], [3.76, 7.6], [3.2318, 7.24], [2.41, 7.24], [2.41, 7.64], [-OUT, 7.64]] },
-    { level: 'first', y0: 2.68, y1: 4.95, outline: shellUp },
+    // Stone at the bottom, then pebble-dash. The bay is separate: stone to the ledge, white above, and wall again over the top
+    { level: 'ground', y0: LAND, y1: -0.04, finish: 'walling', run: [[5.0882, 7.24], [X, 7.24], [X, -OUT], [-OUT, -OUT], [-OUT, 7.64], [2.41, 7.64], [2.41, 7.24], [3.2318, 7.24]] },
+    { level: 'ground', y0: -0.04, y1: 2.68, finish: 'dash', run: [[5.0882, 7.24], [X, 7.24], [X, -OUT], [-OUT, -OUT], [-OUT, 7.64], [2.41, 7.64], [2.41, 7.24], [3.2318, 7.24]] },
+    { level: 'ground', y0: LAND, y1: 0.62, finish: 'walling', run: bayRun },
+    { level: 'ground', y0: 0.62, y1: 2.3, tone: 'trim', run: bayRun },
+    { level: 'ground', y0: 2.3, y1: 2.68, finish: 'dash', run: [[3.2318, 7.24], [5.0882, 7.24]] },
+    { level: 'first', y0: 2.68, y1: 4.95, finish: 'dash', run: [...shellUp].reverse().concat([shellUp[shellUp.length - 1]]) },
   ],
-  roof: { thickness: 0.15, planes: [...planes, ...planes.map((p) => ({ ...p, points: p.points.map(flip), own: false }))], gables: [gable, gable.map(flip)] },
+  footprint: { ground: [[-OUT, -OUT], [X, -OUT], [X, 7.24], [5.0882, 7.24], [4.56, 7.6], [3.76, 7.6], [3.2318, 7.24], [2.41, 7.24], [2.41, 7.64], [-OUT, 7.64]], first: shellUp },
+  pipes,
+  roof: { thickness: 0.15, finish: 'tiles', gableFinish: 'dash', edgeColour: '#3f3a37', planes: [...planes, ...planes.map((p) => ({ ...p, points: p.points.map(flip), own: false }))], gables: [gable, gable.map(flip)] },
   ground: {
     y: LAND,
     patches: [
-      { outline: rect(-60, -60, 70, 80), tone: 'grass', lift: 0 },
-      { outline: [[-4.5, 8], [-1.45, 8], [-1.45, 12.6], [-0.9, 14.6], [-6, 14.6]], tone: 'paving', lift: 0.012 },
-      { outline: [[-1.65, -1.2], [-OUT, -1.2], [-OUT, 7.64], [0.8, 7.64], [0.8, 8.35], [-1.45, 8.35], [-1.65, 8.35]], tone: 'paving', lift: 0.012 },
-      { outline: [[-60, 14.6], [70, 14.6], [70, 20.6], [-60, 20.6]], tone: 'road', lift: 0.008 },
+      { outline: rect(-60, -60, 70, 80), tone: 'grass', lift: 0, finish: 'lawn' },
+      { outline: [[-4.5, 8], [-1.45, 8], [-1.45, 12.6], [-0.9, 13.3], [-5.4, 13.3]], tone: 'paving', lift: 0.012, finish: 'drive' },
+      { outline: [[-1.65, -1.2], [-OUT, -1.2], [-OUT, 7.64], [0.8, 7.64], [0.8, 8.35], [-1.45, 8.35], [-1.65, 8.35]], tone: 'paving', lift: 0.016, finish: 'flag' },
+      // Pavement, a strip of grass, the kerb, the road
+      { outline: rect(-60, 13.3, 70, 15.1), tone: 'road', lift: 0.01, finish: 'tarmac' },
+      { outline: rect(-5.6, 15.1, -0.7, 16.4), tone: 'road', lift: 0.01, finish: 'tarmac' },
+      { outline: rect(-60, 16.4, 70, 22.4), tone: 'road', lift: 0.008, finish: 'tarmac' },
     ],
   },
   start: { at: [-1.7, 14.3], yaw: -17 },

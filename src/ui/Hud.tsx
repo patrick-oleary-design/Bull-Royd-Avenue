@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { interactables } from '../interactions/registry'
+import { hold } from '../player/mouse'
 import { floorAt, standAt } from '../player/walk'
 import { useStore } from '../store'
 import { house } from '../world/model'
@@ -33,8 +34,8 @@ export function Hud() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const s = useStore.getState()
-      if (!s.started) { if (e.code === 'Enter') set({ started: true }); return }
-      if (e.code === 'KeyM') set({ plan: s.plan ? false : 'ground' })
+      if (!s.started) { if (e.code === 'Enter') { e.preventDefault(); hold(); set({ started: true }) } return }
+      if (e.code === 'KeyM' && !e.repeat) { if (s.plan) hold(); set({ plan: s.plan ? false : 'ground' }) }
       if (e.code === 'KeyG') set({ sure: !s.sure })
       if (e.code === 'KeyH' && !e.repeat) { const all = house.heights; set({ height: all[(all.findIndex((h) => h.id === s.height) + 1) % all.length].id }) }
     }
@@ -50,7 +51,7 @@ export function Hud() {
         <h1>Bull Royd Avenue</h1>
         <p>Measured from its floor plan and photos. The living room is starting to look like itself. Everywhere else is bare plaster.</p>
         <Heights />
-        <button className="go" onClick={() => set({ started: true })} autoFocus>Walk up to the house</button>
+        <button className="go" onClick={() => { hold(); set({ started: true }) }} autoFocus>Walk up to the house</button>
         <dl>
           {touch ? (
             <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap a door</dt><dd>open or close it</dd></>
@@ -73,7 +74,7 @@ export function Hud() {
       )}
       {!plan && <Heights />}
       <nav className="tools" aria-label="Views">
-        <button aria-pressed={!!plan} onClick={() => { setPhotos(false); set({ plan: plan ? false : 'ground' }) }}>Plan</button>
+        <button aria-pressed={!!plan} onClick={() => { setPhotos(false); if (plan) hold(); set({ plan: plan ? false : 'ground' }) }}>Plan</button>
         <button aria-pressed={sure} onClick={() => { setPhotos(false); set({ sure: !sure }) }}>What’s guessed</button>
         <button aria-pressed={photos} aria-expanded={photos} onClick={() => setPhotos(!photos)}>Photo spots</button>
       </nav>
@@ -85,7 +86,7 @@ export function Hud() {
               <li key={v.id}><button onClick={() => {
                 const [x, y, z] = v.at
                 standAt(x, floorAt(x, z, y - 0.3), z, (v.yaw * Math.PI) / 180, (v.pitch * Math.PI) / 180)
-                setPhotos(false); set({ plan: false })
+                setPhotos(false); set({ plan: false }); hold()
               }}>{v.name}</button></li>
             ))}
           </ul>
@@ -104,7 +105,7 @@ export function Hud() {
       {plan && (
         <div className="floors">
           {house.levels.map((l) => <button key={l.id} aria-pressed={plan === l.id} onClick={() => set({ plan: l.id })}>{l.name}</button>)}
-          <button onClick={() => set({ plan: false })}>Back inside</button>
+          <button onClick={() => { hold(); set({ plan: false }) }}>Back inside</button>
         </div>
       )}
     </>

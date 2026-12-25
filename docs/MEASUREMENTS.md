@@ -48,6 +48,8 @@ Measured from the two living room photos, the same way as the heights: each corn
 - The side door opens onto the alley between the house and the garage
 - In 2001 the living and dining rooms were already knocked through, the garage was there, and so were bedroom 1's wardrobes. Bedroom 2's cupboard wasn't: removed
 - The stone in the living room was there, unpainted. The carpet was navy with gold fleurs-de-lis, in both halves of the room
+- The outside was pebble-dashed, with a simple lawn and drive, as in the older street pictures
+- The doors were the ones in the tour, but varnished pine. Downstairs ones had patterned frosted glass. The front and side doors were the same as now
 
 ## Still to ask
 
@@ -55,9 +57,11 @@ Measured from the two living room photos, the same way as the heights: each corn
 2. What was in the two fireplaces? They're blank stone. The marble, the brass fire and the blocked-up front look later
 3. Did the stone at the back look like the front?
 4. The television: how big, what make, black or wood-effect? Video recorder in the opening of the low unit?
-5. How many steps down from the side door?
+5. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
 6. Was there a loft hatch, and where?
 7. Which bedroom was yours?
+8. Were the door frames, skirting and stairs pine too, or painted white?
+9. Bedroom 1's door has six panels in the tour and looks newer than the rest. Was it like the others?
 
 ## What would help most
 

@@ -6,6 +6,7 @@ import { Hud } from './ui/Hud'
 import { Stick } from './ui/Stick'
 import { InteractionManager } from './interactions/InteractionManager'
 import { Doors } from './world/Doors'
+import { Glass } from './world/Glass'
 import { House } from './world/House'
 import { Sky } from './world/Sky'
 import { exposeForTesting } from './dev'
@@ -22,7 +23,7 @@ export function App() {
         frameloop={location.search.includes('still') ? 'never' : 'always'}
       >
         <Sky />
-        <Suspense fallback={null}><House /><Doors /></Suspense>
+        <Suspense fallback={null}><House /><Doors /><Glass /></Suspense>
         <InteractionManager />
         <Player />
       </Canvas>

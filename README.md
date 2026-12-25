@@ -1,6 +1,6 @@
 # Bull Royd Avenue
 
-A house you can walk through in the browser, rebuilt from a floor plan, estate agent's photos and a screen recording of a virtual tour. The house is the right shape and size. The living and dining room has its 1990s carpet, stonework and television; the other rooms are still bare plaster.
+A house you can walk through in the browser, rebuilt from a floor plan, estate agent's photos and a screen recording of a virtual tour. The house is the right shape and size. The outside, the doors, and the living and dining room look the way they did in the 1990s; the other rooms are still bare plaster.
 
 ## Run it
 
@@ -36,11 +36,12 @@ src/homes/bull-royd-avenue/house.ts   The house, as data. Start here.
 src/home/types.ts                     The home file format, for any house
 src/home/build.ts                     Home file → surfaces
 src/home/things.ts                    Furniture any house could use (one television so far)
+src/home/joinery.ts                   Doors lots of British houses have
 src/interactions                      Press E, from Stuck in 28B
 src/world, src/player, src/ui         Drawing it, walking in it, the buttons
 tools/measure                         Heights from photos
 tools/bake                            Daylight
-tools/textures                        Carpet and stone, from pictures
+tools/textures                        Everything things are made of
 docs/MAKING.md                        How this was made, and what an app would need
 docs/MEASUREMENTS.md                  Every number, where it came from, what's still a guess
 ```

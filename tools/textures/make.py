@@ -129,4 +129,5 @@ def crt():
     edge = np.clip((q - 31) / 2, 0, 1)[..., None]; im = im * (1 - edge) + np.array((30, 29, 28), np.float32) * edge
     save('crt.webp', np.clip(im, 0, 255).astype(np.uint8), 88)
 
-carpet(sys.argv[1]); stone(sys.argv[2]); crt()
+if __name__ == "__main__":
+    carpet(sys.argv[1]); stone(sys.argv[2]); crt()

@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { useStore } from '../store'
 import { house } from '../world/model'
-import { eyeOf, look, roomAt, step, walk } from './walk'
+import { held, hold, mouse as pointer } from './mouse'
+import { eyeOf, inDoorway, look, roomAt, step, walk } from './walk'
 
 const plan = { turn: 0, tilt: 0.62, far: 15 }
 const middle = new Vector3(3, 0, 3.6)
@@ -13,6 +14,8 @@ export function Player() {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const el = useThree((s) => s.gl.domElement)
   const size = useThree((s) => s.size)
+  /** Without hold of the mouse: which way it's leaning on the edge of the window, -1 to 1. */
+  const edge = useRef(0)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -24,13 +27,24 @@ export function Player() {
       if (!s.started) return
       if (s.plan) { plan.turn -= dx * 0.006; plan.tilt = Math.min(1.25, Math.max(0.02, plan.tilt - dy * 0.005)) } else look(dx, dy, speed)
     }
-    const mouse = (e: MouseEvent) => { if (document.pointerLockElement === el) move(e.movementX, e.movementY) }
+    const spike = (v: number) => Math.max(-150, Math.min(150, v))
+    const mouse = (e: MouseEvent) => {
+      const s = useStore.getState(), x = e.clientX / window.innerWidth, y = e.clientY / window.innerHeight
+      edge.current = 0
+      if (held()) return move(spike(e.movementX), spike(e.movementY))
+      if (matchMedia('(pointer: coarse)').matches || s.plan || pointer.away || drag.current) return
+      // On the title page, looking about: the view leans the way the pointer goes
+      if (!s.started) { walk.lookYaw = (house.start.yaw * Math.PI) / 180 - (x - 0.5) * 1.1; walk.lookPitch = 0.07 + (0.5 - y) * 0.45; return }
+      if (e.target !== el) return
+      move(spike(e.movementX), spike(e.movementY), 0.0042)
+      edge.current = x < 0.08 ? -(1 - x / 0.08) : x > 0.92 ? (x - 0.92) / 0.08 : 0
+    }
+    const leave = () => { edge.current = 0 }
     const press = (e: PointerEvent) => {
       const s = useStore.getState()
       if (!s.started) return
       drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }
-      // Take hold of the mouse where the browser allows it; dragging works everywhere
-      if (e.pointerType === 'mouse' && !s.plan && document.pointerLockElement !== el) { try { void Promise.resolve(el.requestPointerLock?.()).catch(() => {}) } catch { /* drag instead */ } }
+      if (e.pointerType === 'mouse' && !s.plan) hold()
     }
     const shift = (e: PointerEvent) => {
       const d = drag.current
@@ -41,12 +55,12 @@ export function Player() {
     const lift = (e: PointerEvent) => { if (drag.current?.id === e.pointerId) drag.current = null }
     const wheel = (e: WheelEvent) => { if (useStore.getState().plan) plan.far = Math.min(30, Math.max(6, plan.far * (1 + e.deltaY * 0.001))) }
     window.addEventListener('keydown', down); window.addEventListener('keyup', up); window.addEventListener('blur', clear)
-    document.addEventListener('mousemove', mouse)
+    document.addEventListener('mousemove', mouse); document.documentElement.addEventListener('mouseleave', leave)
     el.addEventListener('pointerdown', press); window.addEventListener('pointermove', shift); window.addEventListener('pointerup', lift); window.addEventListener('pointercancel', lift)
     el.addEventListener('wheel', wheel, { passive: true })
     return () => {
       window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear)
-      document.removeEventListener('mousemove', mouse)
+      document.removeEventListener('mousemove', mouse); document.documentElement.removeEventListener('mouseleave', leave)
       el.removeEventListener('pointerdown', press); window.removeEventListener('pointermove', shift); window.removeEventListener('pointerup', lift); window.removeEventListener('pointercancel', lift)
       el.removeEventListener('wheel', wheel)
     }
@@ -64,13 +78,14 @@ export function Player() {
       return
     }
     walk.grow = eyeOf(house.heights.find((h) => h.id === s.height)!.metres)
+    if (edge.current && s.started && !held()) look(edge.current * dt * 700, 0)
     if (s.started) step(Math.min(dt, 0.05))
-    else { walk.tall = walk.grow; walk.eye = walk.y + walk.tall }
+    else { const k = 1 - Math.exp(-dt * 5); walk.yaw += (walk.lookYaw - walk.yaw) * k; walk.pitch += (walk.lookPitch - walk.pitch) * k; walk.tall = walk.grow; walk.eye = walk.y + walk.tall }
     const fov = tall ? 78 : 64
     if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
     camera.position.set(walk.x, walk.eye, walk.z)
     camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ')
-    const id = roomAt()?.id ?? null
+    const id = roomAt()?.id ?? (inDoorway() ? s.room : null)
     if (id !== s.room) s.set({ room: id })
   })
   return null

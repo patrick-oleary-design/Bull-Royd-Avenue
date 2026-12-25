@@ -1,6 +1,6 @@
 import { ShapeUtils, Vector2 } from 'three'
 import { THINGS } from './things'
-import type { Block, Home, Level, Opening, P2, Room, Sure, Tone } from './types'
+import type { Block, Home, Leaf, Level, Opening, P2, Pane as Part, Room, Sure, Tone } from './types'
 
 /**
  * Home file in, surfaces out.
@@ -22,6 +22,8 @@ export interface Face {
   /** What it's made of, if it isn't bare plaster; or just a colour. */
   finish?: string
   colour?: string
+  /** For timber: whether the grain runs across, and which part of the plank this is. */
+  grain?: { across?: boolean; shift?: number }
   o: V3; u: V3; v: V3; n: V3
   /** Flat outlines in the surface's own (u, v), anticlockwise. */
   polys: [number, number][][]
@@ -43,6 +45,9 @@ export interface DoorLeaf {
   swing: number
   startsShut: boolean; outside: boolean
 }
+
+/** A pane of glass: four corners, anticlockwise from outside, and which way is out. */
+export interface Pane { points: V3[]; out: V3; frosted: boolean; layer: Layer }
 
 const EPS = 1e-4
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -71,6 +76,7 @@ const SLOPE_PITCH = 0.72
 export function buildHome(home: Home) {
   const faces: Face[] = []
   const doors: DoorLeaf[] = []
+  const panes: Pane[] = []
   const level = (id: Level['id']) => home.levels.find((l) => l.id === id)!
 
   /** Any flat outline in space, facing roughly `towards`. */
@@ -256,33 +262,124 @@ export function buildHome(home: Home) {
     const l = Math.hypot(q[0] - p[0], q[1] - p[1]), d: P2 = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]
     const out = unit([p2[0] + q2[0] - p[0] - q[0], 0, p2[1] + q2[1] - p[1] - q[1]])
     if (o.kind === 'window') {
-      const T = 0.055, thick = Math.hypot(...[c[0] - (p[0] + q[0]) / 2, c[1] - (p[1] + q[1]) / 2]) * 2
-      const at = (s: number, y: number): V3 => [p[0] + d[0] * s + out[0] * thick * 0.62, y, p[1] + d[1] * s + out[2] * thick * 0.62]
-      const f = { ...about, part: 'window' }
-      const post = (s: number, a = y0, b = y1) => beam2(at(s, a), at(s, b), d, out, T, 0.06, f)
-      const rail = (y: number, a = 0, b = l) => beam2(at(a, y), at(b, y), [0, 0], out, T, 0.06, f)
-      post(T / 2); post(l - T / 2); rail(y0 + T / 2); rail(y1 - T / 2)
-      o.uprights?.forEach((u) => post(l * u))
-      o.crossbars?.forEach((u) => rail(y0 + (y1 - y0) * u))
+      const T = 0.05, thick = Math.hypot(...[c[0] - (p[0] + q[0]) / 2, c[1] - (p[1] + q[1]) / 2]) * 2
+      const at = (s: number, y: number, deep = 0): V3 => [p[0] + d[0] * s + out[0] * (thick * 0.7 + deep), y, p[1] + d[1] * s + out[2] * (thick * 0.7 + deep)]
+      const f = { ...about, part: 'window', finish: undefined, colour: '#f3f4f3' }
+      const post = (s: number, a: number, b: number, w = T, deep = 0) => beam2(at(s, a, deep), at(s, b, deep), d, out, w, 0.06, f)
+      const rail = (y: number, a: number, b: number, w = T, deep = 0) => beam2(at(a, y, deep), at(b, y, deep), [0, 0], out, w, 0.06, f)
+      post(T / 2, y0, y1); post(l - T / 2, y0, y1); rail(y0 + T / 2, 0, l); rail(y1 - T / 2, 0, l)
+      const xs = [0, ...(o.uprights ?? []), 1].map((u) => u * l), ys = [0, ...(o.crossbars ?? []), 1].map((u) => y0 + (y1 - y0) * u)
+      xs.slice(1, -1).forEach((x) => post(x, y0, y1)); ys.slice(1, -1).forEach((y) => rail(y, 0, l))
+      let n = 0
+      for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i + 1 < xs.length; i++, n++) {
+        const half = (k: number, last: number) => (k === 0 || k === last ? T : T / 2)
+        let x0 = xs[i] + half(i, xs.length - 1), x1 = xs[i + 1] - half(i + 1, xs.length - 1), ya = ys[j] + half(j, ys.length - 1), yb = ys[j + 1] - half(j + 1, ys.length - 1)
+        if (o.openers?.includes(n)) {
+          const W = 0.042
+          post(x0 + W / 2 - 0.006, ya - 0.006, yb + 0.006, W, 0.014); post(x1 - W / 2 + 0.006, ya - 0.006, yb + 0.006, W, 0.014); rail(ya + W / 2 - 0.006, x0, x1, W, 0.014); rail(yb - W / 2 + 0.006, x0, x1, W, 0.014)
+          x0 += W; x1 -= W; ya += W; yb -= W
+        }
+        panes.push({ points: [at(x0, ya), at(x1, ya), at(x1, yb), at(x0, yb)], out: [out[0], 0, out[2]], frosted: !!o.frosted, layer: L.id })
+      }
+      const [e0, e1] = Math.hypot(p2[0] - p[0], p2[1] - p[1]) < Math.hypot(q2[0] - p[0], q2[1] - p[1]) ? [p2, q2] : [q2, p2]
+      const outer = (s: number, z: number): P2 => { const m = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]); return [e0[0] + ((e1[0] - e0[0]) / m) * s + out[0] * z, e0[1] + ((e1[1] - e0[1]) / m) * s + out[2] * z] }
+      const m = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), stick = (over: number, far: number, ya: number, yb: number, how: object) => prism([outer(-over, 0.001), outer(m + over, 0.001), outer(m + over, far), outer(-over, far)], ya, yb, { ...about, inside: false, part: 'ledge', ...how }, {})
+      if (o.ledge) stick(0.06, 0.055, y0 - 0.045, y0 + 0.004, { colour: '#eceded' })
+      if (o.hood) stick(0.13, 0.07, y1 + 0.03, y1 + 0.12, { tone: 'outer', finish: o.hood })
     }
     if (o.kind === 'door') {
       const h = o.hinge ? q : p, along: P2 = o.hinge ? [-d[0], -d[1]] : d, away: P2 = [out[0], out[2]]
-      const swing = ((o.open ?? 90) * Math.PI) / 180, width = l - 0.006, hinge: P2 = [h[0] + along[0] * 0.003 + away[0] * 0.004, h[1] + along[1] * 0.003 + away[1] * 0.004]
+      const swing = ((o.open ?? 90) * Math.PI) / 180, width = l - (o.outside ? 0.001 : 0.006), hinge: P2 = [h[0] + along[0] * 0.0005 + away[0] * 0.004, h[1] + along[1] * 0.0005 + away[1] * 0.004]
       const leaf = (a: number, layer: 'shut' | 'open'): [number, number] => {
         const from = faces.length
         const dir: P2 = [along[0] * Math.cos(a) - away[0] * Math.sin(a), along[1] * Math.cos(a) - away[1] * Math.sin(a)]
         const side: P2 = [along[0] * Math.sin(a) + away[0] * Math.cos(a), along[1] * Math.sin(a) + away[1] * Math.cos(a)]
         const at = (s: number, t: number): P2 => [hinge[0] + dir[0] * s + side[0] * t, hinge[1] + dir[1] * s + side[1] * t]
-        const slab = (s0: number, s1: number, t0: number, t1: number, ya: number, yb: number) => prism([at(s0, t0), at(s1, t0), at(s1, t1), at(s0, t1)], ya, yb, { ...about, layer, part: 'door', tone: 'trim' })
-        slab(0, width, 0, 0.04, y0 + 0.004, y1 - 0.003)
-        // A lever each side, so you can tell which way it goes
-        for (const [t0, t1] of [[-0.045, -0.03], [0.07, 0.085]]) slab(width - 0.18, width - 0.05, t0, t1, y0 + 1.01, y0 + 1.03)
-        for (const [t0, t1] of [[-0.045, 0], [0.04, 0.085]]) slab(width - 0.068, width - 0.05, t0, t1, y0 + 1.01, y0 + 1.03)
+        const low = y0 + (o.outside ? 0 : 0.004), high = y1 - (o.outside ? 0 : 0.003)
+        joinery(o.leaf ?? { handle: { kind: 'lever', y: 0.5, colour: '#b9a25e' } }, width, high - low, (s, t, y) => { const w = at(s, t); return [w[0], low + y, w[1]] }, [dir[0], 0, dir[1]], [side[0], 0, side[1]], { ...about, layer, part: 'door', tone: 'trim', finish: undefined })
         // Shut, the weather side of an outside door is out in the sun
-        if (o.outside && layer === 'shut') for (const f of faces.slice(from)) if (f.n[0] * away[0] + f.n[2] * away[1] > 0.5) f.inside = false
+        if (o.outside && layer === 'shut') for (const f of faces.slice(from)) if (f.n[0] * away[0] + f.n[2] * away[1] > 0.3) f.inside = false
         return [from, faces.length]
       }
       doors.push({ id: o.id, name: o.name ?? 'door', level: o.level, shut: leaf(0, 'shut'), open: leaf(swing, 'open'), hinge, along, out: away, width, y: [y0, y1], swing, startsShut: !!o.shut, outside: !!o.outside })
+    }
+  }
+  /**
+   * A door, built like one. `put(s, t, y)` places a point s along from the
+   * hinge, t through the thickness, y up. Openings are cut out of the face, so
+   * daylight really does come through the glass.
+   */
+  function joinery(leaf: Leaf, W: number, H: number, put: (s: number, t: number, y: number) => V3, dir: V3, side: V3, about: Parameters<typeof flat>[2]) {
+    const T = 0.04, wood = { ...about, finish: leaf.finish, colour: leaf.colour }
+    type Q = [number, number]
+    const quad = (a: V3, b: V3, c: V3, d: V3, n: V3, how: object) => flat([a, b, c, d], n, { ...wood, ...how })
+    const loop = (p: Part, inset = 0): Q[] => {
+      const x0 = W * p.x[0], x1 = W * p.x[1], b = H * p.y[0], top = H * p.y[1], rise = p.arch ?? 0, N = rise ? 8 : 1, mx = (x0 + x1) / 2, hw = (x1 - x0) / 2
+      const my = (b + top + rise) / 2, hh = (top + rise - b) / 2, kx = (hw - inset) / hw, ky = (hh - inset) / hh
+      const pts: Q[] = [[x0, b], [x1, b], ...Array.from({ length: N + 1 }, (_, i): Q => [x1 - ((x1 - x0) * i) / N, top + rise * (1 - (2 * i / N - 1) ** 2)])]
+      return pts.map(([x, y]) => [mx + (x - mx) * kx, my + (y - my) * ky])
+    }
+    const cut = [...(leaf.lights ?? []), ...(leaf.proud ? [] : leaf.panels ?? [])]
+    // The edges of the leaf
+    const z: V3 = [-dir[0], 0, -dir[2]]
+    quad(put(0, 0, 0), put(0, T, 0), put(0, T, H), put(0, 0, H), z, {}); quad(put(W, 0, 0), put(W, T, 0), put(W, T, H), put(W, 0, H), dir, {})
+    quad(put(0, 0, H), put(W, 0, H), put(W, T, H), put(0, T, H), [0, 1, 0], {}); quad(put(0, 0, 0), put(W, 0, 0), put(W, T, 0), put(0, T, 0), [0, -1, 0], {})
+    for (const e of [1, -1]) {
+      const face = e > 0 ? T : 0, n: V3 = [side[0] * e, 0, side[2] * e]
+      const on = ([x, y]: Q, deep = 0) => put(x, face - e * deep, y)
+      // Uprights and crosspieces, cut round the holes; two surfaces, so the grain can turn
+      const xs = [...new Set([0, W, ...cut.flatMap((p) => [W * p.x[0], W * p.x[1]])])].sort((a, b) => a - b), ys = [...new Set([0, H, ...cut.flatMap((p) => [H * p.y[0], H * p.y[1], H * p.y[1] + (p.arch ?? 0)])])].sort((a, b) => a - b)
+      const first = cut.length ? Math.min(...cut.map((p) => p.x[0])) * W : W, last = cut.length ? Math.max(...cut.map((p) => p.x[1])) * W : W
+      const up: Q[][] = [], over: Q[][] = []
+      for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i + 1 < xs.length; i++) {
+        const mx = (xs[i] + xs[i + 1]) / 2, my = (ys[j] + ys[j + 1]) / 2, across = cut.filter((p) => my > H * p.y[0] && my < H * p.y[1] + (p.arch ?? 0))
+        const hole = across.find((p) => mx > W * p.x[0] && mx < W * p.x[1])
+        if (hole && my < H * hole.y[1]) continue
+        const cell: Q[] = [[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]]
+        if (hole) { // what's left above a curve, either side of the middle
+          const c = loop(hole).slice(2), m = Math.floor(c.length / 2)
+          up.push([...c.slice(0, m + 1).reverse(), [xs[i + 1], ys[j + 1]]], [...c.slice(m).reverse(), [xs[i], ys[j + 1]]])
+        } else (mx < first || mx > last || across.length ? up : over).push(cell)
+      }
+      const u: V3 = [n[2], 0, -n[0]], sheet = (cells: Q[][], how: object) => {
+        if (!cells.length) return
+        const o = on([0, 0]), k = u[0] * dir[0] + u[2] * dir[2]
+        push(o, u, [0, 1, 0], n, cells.map((c) => { const r = c.map(([x, y]): Q => [x * k, y]); return area2(r) > 0 ? r : r.reverse() }), { ...wood, ...how })
+      }
+      sheet(up, { grain: {} }); sheet(over, { grain: { across: true, shift: 0.37 } })
+      const ring = (a: Q[], da: number, b: Q[], db: number, how: object = {}) => a.forEach((p, i) => {
+        const j = (i + 1) % a.length, m: Q = [(p[0] + a[j][0]) / 2, (p[1] + a[j][1]) / 2], q: Q = [(b[i][0] + b[j][0]) / 2, (b[i][1] + b[j][1]) / 2], dx = (q[0] - m[0]), dy = (q[1] - m[1]), run = Math.hypot(dx, dy) || 1, rise = (db - da)
+        // Sinking inwards it faces the middle; rising, away from it
+        const w = rise / run, out: V3 = [n[0] * run + dir[0] * dx * w, dy * w, n[2] * run + dir[2] * dx * w]
+        quad(on(p, da), on(a[j], da), on(b[j], db), on(b[i], db), out, how)
+      })
+      const seen = (p: Part, g: string) => {
+        // The glass itself: one skin each way, back to back in the middle
+        const c = loop(p, 0.012); push(on([0, 0], T / 2 - 0.0008), u, [0, 1, 0], n, [c.map(([x, y]): Q => [x * (u[0] * dir[0] + u[2] * dir[2]), y])].map((r) => (area2(r) > 0 ? r : [...r].reverse())), { ...about, part: 'glass', finish: g, colour: undefined })
+      }
+      for (const p of leaf.lights ?? []) {
+        if (leaf.proud) { ring(loop(p, -0.034), 0, loop(p, -0.024), -0.011); ring(loop(p, -0.024), -0.011, loop(p, -0.008), -0.011); ring(loop(p, -0.008), -0.011, loop(p, 0.004), 0.004); ring(loop(p, 0.004), 0.004, loop(p, 0.012), T / 2) } else { ring(loop(p), 0, loop(p, 0.012), 0.009); ring(loop(p, 0.012), 0.009, loop(p, 0.012), T / 2) }
+        seen(p, p.glass)
+      }
+      for (const p of leaf.panels ?? []) {
+        for (let k = 0; k < (p.mouldings ?? 0); k++) { const i = k * 0.055; ring(loop(p, i), 0, loop(p, i + 0.01), -0.007); ring(loop(p, i + 0.01), -0.007, loop(p, i + 0.024), 0) }
+        if (leaf.proud) continue
+        ring(loop(p), 0, loop(p, 0.013), 0.011)
+        if (p.raised) { ring(loop(p, 0.013), 0.011, loop(p, 0.022), 0.012); ring(loop(p, 0.022), 0.012, loop(p, 0.05), 0.004); sheet2(loop(p, 0.05), 0.004) } else sheet2(loop(p, 0.013), 0.011)
+      }
+      function sheet2(c: Q[], deep: number) { flat(c.map((q) => on(q, deep)), n, { ...wood, grain: { shift: 0.19 + c[0][0] } }) }
+      // Handles
+      const h = leaf.handle, metal = { ...about, part: 'handle', colour: h.colour }, x = W - 0.052, y = H * h.y
+      const bit = (x0: number, x1: number, a: number, b: number, d0: number, d1: number) => {
+        const [p, q, r, s] = ([[x0, a], [x1, a], [x1, b], [x0, b]] as Q[]).map((c) => on(c, -d1)), [P, Q2, R, S] = ([[x0, a], [x1, a], [x1, b], [x0, b]] as Q[]).map((c) => on(c, -d0))
+        flat([p, q, r, s], n, metal); flat([p, q, Q2, P], [0, -1, 0], metal); flat([s, r, R, S], [0, 1, 0], metal); flat([p, s, S, P], z, metal); flat([q, r, R, Q2], dir, metal)
+        if (d0 > 0.002) flat([P, Q2, R, S], [-n[0], 0, -n[2]], metal)
+      }
+      if (h.kind === 'lever') {
+        if (h.plate !== false) bit(x - 0.02, x + 0.02, y - 0.075, y + 0.075, 0, 0.005)
+        bit(x - 0.011, x + 0.011, y + 0.014, y + 0.036, 0.004, 0.042); bit(x - 0.075, x + 0.011, y + 0.018, y + 0.032, 0.034, 0.048); bit(x - 0.108, x - 0.075, y + 0.013, y + 0.026, 0.036, 0.048)
+      } else { bit(x - 0.006, x + 0.006, y - 0.006, y + 0.006, 0, 0.018); bit(x - 0.014, x + 0.014, y - 0.014, y + 0.014, 0.018, 0.034) }
+      if (leaf.letterbox) bit(W / 2 - 0.13, W / 2 + 0.13, H * leaf.letterbox - 0.028, H * leaf.letterbox + 0.028, 0, 0.007)
     }
   }
   /** A window bar: like beam, but square to the window. */
@@ -393,7 +490,12 @@ export function buildHome(home: Home) {
   for (const b of home.blocks) {
     const inside = b.kind !== 'outside'
     const tone: Tone = b.tone ?? (b.kind === 'built-in' ? 'trim' : 'fitting')
-    const about = { layer: b.layer, part: b.kind, room: b.id, tone, sure: b.sure, inside, finish: b.finish }
+    const about = { layer: b.layer, part: b.kind, room: b.id, tone, sure: b.sure, inside, finish: b.finish, colour: b.colour }
+    if (b.roof) {
+      // Hipped: each side leans in to a short ridge over the middle
+      const o = outward(b.outline), mid = o.reduce((m, p): P2 => [m[0] + p[0] / o.length, m[1] + p[1] / o.length], [0, 0] as P2), up = b.y1 + b.roof.rise
+      o.forEach((a, i) => { const e = o[(i + 1) % o.length], pull = (p: P2): V3 => [mid[0] + (p[0] - mid[0]) * 0.14, up, mid[1] + (p[1] - mid[1]) * 0.14]; flat([[a[0], b.y1, a[1]], [e[0], b.y1, e[1]], pull(e), pull(a)], [a[0] + e[0] - 2 * mid[0], 1, a[1] + e[1] - 2 * mid[1]], { ...about, finish: b.roof!.finish }) })
+    }
     const o = outward(b.outline), hollowed = b.hollows ?? []
     const same = (p: P2, q: P2) => Math.hypot(p[0] - q[0], p[1] - q[1]) < EPS
     const cut = o.map((a, i) => { const e = o[(i + 1) % o.length]; return hollowed.find((h) => (same(h.from, a) && same(h.to, e)) || (same(h.from, e) && same(h.to, a))) })
@@ -405,26 +507,22 @@ export function buildHome(home: Home) {
     const turn = ([x, y, z]: V3): V3 => [x * c + z * n, y, -x * n + z * c]
     for (const f of THINGS[t.kind]()) flat(f.points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer: t.layer, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: true, finish: f.finish, colour: f.colour })
   }
-  for (const s of home.shell) {
-    const o = outward(s.outline)
-    o.forEach((a, i) => wall(a, o[(i + 1) % o.length], s.y0, s.y1, [], { layer: s.level, part: 'outside wall', tone: 'outer', sure: 'plan', inside: false }))
-  }
-  // The little roof over the bay
-  flat([[5.0882, 2.68, 7.24], [3.2318, 2.68, 7.24], [3.76, 2.68, 7.6], [4.56, 2.68, 7.6]], [0, 1, 0], { layer: 'ground', part: 'bay roof', tone: 'trim', sure: 'photo', inside: false })
+  for (const s of home.shell) s.run.slice(1).forEach((b, i) => wall(s.run[i], b, s.y0, s.y1, [], { layer: s.level, part: 'outside wall', tone: s.tone ?? 'outer', finish: s.finish, sure: 'plan', inside: false }))
+  for (const p of home.pipes) beam(p.from, p.to, p.size[0], p.size[1], { layer: p.layer, part: 'pipe', tone: 'dark', colour: p.colour, sure: 'photo', inside: false }, true)
   const R = home.roof
-  for (const g of R.gables) flat(g, [0, 0, 1], { layer: 'roof', part: 'gable', tone: 'outer', sure: 'photo', inside: false })
+  for (const g of R.gables) flat(g, [0, 0, 1], { layer: 'roof', part: 'gable', tone: 'outer', finish: R.gableFinish, sure: 'photo', inside: false })
   for (const p of R.planes) {
     const about = { layer: 'roof' as Layer, part: 'roof', tone: 'roof' as Tone, sure: 'photo' as Sure, inside: false }
-    flat(p.points, [0, 1, 0], about)
+    flat(p.points, [0, 1, 0], { ...about, finish: R.finish })
     flat(p.points.map((q): V3 => [q[0], q[1] - R.thickness, q[2]]), [0, -1, 0], { ...about, tone: 'outer' })
     for (const e of p.edge) {
       const a = p.points[e], b = p.points[(e + 1) % p.points.length], m = p.points.reduce((s, q): V3 => [s[0] + q[0] / p.points.length, 0, s[2] + q[2] / p.points.length], [0, 0, 0] as V3)
-      flat([a, b, [b[0], b[1] - R.thickness, b[2]], [a[0], a[1] - R.thickness, a[2]]], [a[0] + b[0] - 2 * m[0], 0, a[2] + b[2] - 2 * m[2]], { ...about, tone: 'trim' })
+      flat([a, b, [b[0], b[1] - R.thickness, b[2]], [a[0], a[1] - R.thickness, a[2]]], [a[0] + b[0] - 2 * m[0], 0, a[2] + b[2] - 2 * m[2]], { ...about, tone: 'trim', colour: R.edgeColour })
     }
   }
   for (const g of home.ground.patches) {
     // Only the ground near the house gets light of its own; the rest is far away and evenly lit
-    const N = NEAR_GROUND, about = { layer: 'out' as Layer, tone: g.tone, sure: 'photo' as Sure, inside: false }
+    const N = NEAR_GROUND, about = { layer: 'out' as Layer, tone: g.tone, sure: 'photo' as Sure, inside: false, finish: g.finish }
     const lay = (p: P2[], part: string) => { if (p.length > 2) flat(level3(p, home.ground.y + g.lift), [0, 1, 0], { ...about, part }) }
     const o = inward(g.outline)
     const mid = clip(clip(o, (p) => p[0] - N.x0), (p) => N.x1 - p[0])
@@ -433,7 +531,7 @@ export function buildHome(home: Home) {
     lay(clip(mid, (p) => N.z0 - p[1]), 'far ground'); lay(clip(mid, (p) => p[1] - N.z1), 'far ground')
   }
 
-  return { faces, steps, doors, ...pack(faces) }
+  return { faces, steps, doors, panes, ...pack(faces) }
 }
 
 // --- the atlas -----------------------------------------------------------------
@@ -442,9 +540,12 @@ function texel(f: Face) {
   if (f.part === 'ground') return 0.09
   if (f.part === 'far ground') return 20
   if (f.tone === 'neighbour') return 0.2
+  if (f.part === 'pipe' || f.part === 'far ground') return 0.3
   if (f.layer === 'roof') return 0.12
   if (!f.inside) return 0.06
   if (f.part === 'floor' || f.part === 'wall') return 0.026
+  if (f.part === 'handle') return 0.05
+  if (f.part === 'glass') return 0.05
   if (f.part === 'thing') return 0.02
   return 0.032
 }
@@ -485,7 +586,8 @@ export function triangles(faces: Face[], atlas: [number, number], want: (f: Face
         position.push(f.o[0] + f.u[0] * s + f.v[0] * t, f.o[1] + f.u[1] * s + f.v[1] * t, f.o[2] + f.u[2] * s + f.v[2] * t)
         normal.push(...f.n)
         // Laid out from the corner of the house, so courses of stone and rows of carpet run on from one piece to the next
-        place.push(dotted(f.o, f.u) + s, dotted(f.o, f.v) + t)
+        const px = dotted(f.o, f.u) + s, py = dotted(f.o, f.v) + t, sh = f.grain?.shift ?? 0
+        if (f.grain?.across) place.push(py + sh, px + sh * 1.7); else place.push(px + sh, py + sh * 1.7)
         fit.push((s - bx0) / (bx1 - bx0), (t - by0) / (by1 - by0))
         uv.push((cx + ((s - bx0) / (bx1 - bx0)) * cw) / atlas[0], (cy + ((t - by0) / (by1 - by0)) * ch) / atlas[1])
         face.push(fi)

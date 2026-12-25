@@ -156,6 +156,8 @@ export function step(dt: number) {
 }
 
 /** Which room you're in, if any. */
+/** Between rooms, in the thickness of a wall: still indoors. */
+export const inDoorway = () => inside(house.footprint[walk.y > 1.9 ? 'first' : 'ground'], walk.x, walk.z)
 export function roomAt() {
   const up = walk.y > 1.9
   for (const r of house.rooms) if ((r.level === 'first') === up && inside(r.outline, walk.x, walk.z)) return r

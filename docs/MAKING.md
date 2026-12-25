@@ -90,11 +90,44 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 | Decor went straight onto the house, with no years yet | One room in one era doesn't need a system. A second one will | Building the eras system first |
 | The carpet and stone are baked into the light | Real bounce, real shadows under the shelves and behind the set | Lit live: flatter, but free to change |
 
+## Stage 3: the outside, and the doors (25 December 2026)
+
+**What went in:** four older street pictures, two sentences about the doors, and the listing videos again.
+
+### What we did
+
+| | Step | How | In an app |
+| --- | --- | --- | --- |
+| 1 | **Read the street pictures for colour and detail** | Sampled colours; counted panes, ledges, pipes, corner stones | A vision model could list these well today |
+| 2 | **Lay the materials** | Street pictures are far too coarse to use, so pebble-dash, tiles, lawn and hedge are made a pebble, a tile and a blade at a time, in the sampled colours | A library of regional materials, tinted to the picture |
+| 3 | **Trim** | Corner stones, ledges, gutters, downpipes, ridge tiles, canopy, bay: added to the home file as blocks and pipes | A kit of parts per building type. A 1930s semi has about thirty |
+| 4 | **Windows** | Frames with opening lights, and glass: nearly invisible from indoors, dark with sky in it from the garden | Automatic from a pane count |
+| 5 | **Find the old doors** | Full-size frames out of the videos. One door was still unpainted on the inside | Search the material for *surviving originals* before asking or guessing |
+| 6 | **Build the doors as joinery** | A door is a list of panels and panes (`src/home/joinery.ts`). Openings are really cut out, so light comes through | The same: a dozen British door patterns cover most houses |
+| 7 | **Glass that glows** | Each side of a pane knows the baked light that falls on the *other* side | Automatic |
+
+### What we learned
+
+1. **The listing remembers more than the seller knew.** Thirty-year-old varnished pine was there in one frame of a tour video, behind a toilet door. Go through the material again with each new question.
+2. **People remember finishes, pictures remember shapes.** "The same doors, but pine" is a complete specification when you have both.
+3. **Doors do a lot of work.** They're the thing you touch, so they get looked at closest. Real sunk panels are worth it where a painted-on picture isn't.
+4. **The oldest Street View is a resource.** It goes back to 2008 here, much closer to the memory than the listing. An app should fetch the earliest one first.
+5. **Don't make people click twice.** The page let you in with one click and took the mouse with a second. 28B does both at once, and Patrick noticed the difference immediately.
+6. **A quick, grainy bake (under three minutes) is enough to judge everything but the light.**
+
+### Choices
+
+| Choice | Why | Instead |
+| --- | --- | --- |
+| Textures made by a script, not cut from the pictures | Sharp close up, no seams, and nobody else's picture in the repository | Cutting them out: too blurred, and Google's |
+| Door frames left white, doors pine | The one surviving pine door sits in a white frame | Pine throughout |
+| Shutting an inside door doesn't darken the room | It would need a light picture for every combination of doors | Live light |
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.
 
-- **Already general:** the builder's rooms, walls, openings, slopes, blocks and ground, the light, the walking, the views. **Still particular to this house:** the bay's little roof, a staircase that turns right at the top, roof planes typed in by hand.
+- **Already general:** the builder's rooms, walls, openings, slopes, blocks and ground, the light, the walking, the views. **Still particular to this house:** a staircase that turns right at the top, roof planes typed in by hand.
 - **The bottleneck is step 4**, matching points between photos and plan. Worth trying first: a vision model proposes the matches, the solver throws out the bad ones, and the person sees only the overlay.
 - **Ask for things in the order that helps:** a floor plan (old listings are often still online), then one wide photo per room showing a corner with floor and ceiling, then video. If someone can still visit, a phone's lidar scan replaces steps 2 to 5.
 - **A house nobody can visit is the normal case.** That's what makes this different from a scanning app, and why the questions matter.

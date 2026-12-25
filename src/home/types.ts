@@ -15,7 +15,7 @@ export type P2 = [x: number, z: number]
 export type Sure = 'plan' | 'photo' | 'guess'
 
 /** What something's made of: a repeating picture, and the colour it turns the light that bounces off it. */
-export interface Finish { file: string; /** Metres the picture covers. */ size: [number, number]; average: string; /** Stretched over each surface instead of repeating. */ fit?: boolean }
+export interface Finish { file: string; /** Metres the picture covers. */ size: [number, number]; average: string; /** Stretched over each surface instead of repeating. */ fit?: boolean; /** Glass for a door: see `Leaf.lights`. */ glass?: boolean }
 
 export interface Known { sure: Sure; note?: string }
 
@@ -52,6 +52,22 @@ export interface Room extends Partial<Known> {
   void?: { x: [number, number]; z: [number, number] }
 }
 
+/** Part of a door, from 0 to 1 across from the hinge and up from the floor. */
+export interface Pane { x: [number, number]; y: [number, number]; /** Rises in a curve this much higher in the middle, in metres. */ arch?: number }
+/** A door leaf: a frame, with panels sunk into it and glass let through it. */
+export interface Leaf {
+  panels?: (Pane & { raised?: boolean; mouldings?: number })[]
+  /** `glass` is a finish: a drawing of the pane, clear where the picture is see-through. */
+  lights?: (Pane & { glass: string })[]
+  /** What it's made of: a finish (with a grain, which follows the timbers), or a colour. */
+  finish?: string
+  colour?: string
+  /** Mouldings stand proud of the face (plastic doors) instead of sinking into it (joinery). */
+  proud?: boolean
+  handle: { kind: 'lever' | 'knob'; y: number; colour: string; plate?: boolean }
+  letterbox?: number
+}
+
 export interface Opening extends Known {
   id: string
   kind: 'door' | 'window' | 'arch'
@@ -63,6 +79,12 @@ export interface Opening extends Known {
   /** Windows: where the uprights and crossbars are, as fractions. */
   uprights?: number[]
   crossbars?: number[]
+  /** Which of the panes open (counting along, then up): they have a second frame. */
+  openers?: number[]
+  frosted?: boolean
+  /** A ledge outside, and a hood over the top. */
+  ledge?: boolean
+  hood?: string
   /** What's on the floor in the opening. */
   carpet?: string
   /** Doors: what it's called, which end it hangs from (0 or 1 along `near`), and how far it opens, in degrees, towards `near`. */
@@ -71,6 +93,8 @@ export interface Opening extends Known {
   open?: number
   /** Shut when you arrive. */
   shut?: boolean
+  /** How the door itself is made. */
+  leaf?: Leaf
   /** It leads outdoors, so opening it lets daylight in (tools/bake gives each of these a light picture of its own). */
   outside?: boolean
 }
@@ -98,6 +122,10 @@ export interface Block extends Known {
   step?: boolean
   /** You can walk through it. */
   soft?: boolean
+  /** Its colour, if it's painted. */
+  colour?: string
+  /** A hipped roof on top: how high, and what of. */
+  roof?: { rise: number; finish: string }
 }
 
 export interface Stairs extends Known {
@@ -134,9 +162,14 @@ export interface Home {
   heights: Height[]
   /** Where two rooms want the same bit of space (stairs over a ceiling). Light this room as if nothing were there. */
   overlaps: { room: string; x: [number, number]; y: [number, number]; z: [number, number] }[]
-  shell: { level: Level['id']; outline: P2[]; y0: number; y1: number }[]
-  roof: { planes: { points: [number, number, number][]; edge: number[]; own: boolean }[]; gables: [number, number, number][][]; thickness: number }
-  ground: { y: number; patches: { outline: P2[]; tone: Tone; lift: number }[] }
+  /** The outside walls, as runs: walking along one, the outside is on your left… see `wall()`. */
+  shell: { level: Level['id']; run: P2[]; y0: number; y1: number; finish?: string; tone?: Tone }[]
+  /** The outline of each floor from above, for the plan. */
+  footprint: Record<Level['id'], P2[]>
+  roof: { planes: { points: [number, number, number][]; edge: number[]; own: boolean }[]; gables: [number, number, number][][]; thickness: number; finish?: string; gableFinish?: string; edgeColour?: string }
+  /** Lengths of pipe, gutter and ridge: from, to, how thick, what colour. */
+  pipes: { from: [number, number, number]; to: [number, number, number]; size: [number, number]; colour: string; layer: Block['layer'] }[]
+  ground: { y: number; patches: { outline: P2[]; tone: Tone; lift: number; finish?: string }[] }
   start: { at: P2; yaw: number }
   /** Where each reference photo was taken from, so you can stand there. */
   views: { id: string; name: string; at: [number, number, number]; yaw: number; pitch: number; fov: number }[]

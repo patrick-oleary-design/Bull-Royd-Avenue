@@ -1,12 +1,13 @@
-import { useLoader, useThree } from '@react-three/fiber'
+import { useLoader } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, Color, RepeatWrapping, ShapeUtils, SRGBColorSpace, TextureLoader, Vector2, type Group } from 'three'
+import { BufferAttribute, BufferGeometry, Color, ShapeUtils, TextureLoader, Vector2, type Group } from 'three'
 import { triangles, type Face, type Layer } from '../home/build'
 import { TONES } from '../home/tones'
 import type { Sure } from '../home/types'
 import { solid } from '../interactions/registry'
 import { useStore } from '../store'
 import { house, lightMatches, model } from './model'
+import { finishNames, useFinishes } from './finishes'
 import { lightFiles, plaster } from './surface'
 
 const LAYERS: Layer[] = ['ground', 'groundTop', 'first', 'firstTop', 'roof', 'out']
@@ -35,7 +36,7 @@ function geometry(layer: Layer, finish?: string) {
 
 /** The dark tops of the walls when the lid is off. */
 function cutTop(level: 'ground' | 'first') {
-  const outline = house.shell.find((s) => s.level === level)!.outline
+  const outline = house.footprint[level]
   const y = house.levels.find((l) => l.id === level)!.ceiling - 0.004
   const rooms = house.rooms.filter((r) => r.level === level && r.id !== 'bay').map((r) => r.outline)
   if (level === 'ground') {
@@ -60,18 +61,12 @@ function lid(outline: [number, number][], rooms: [number, number][][], y: number
 export function House() {
   const pictures = useLoader(TextureLoader, lightFiles)
   const plan = useStore((s) => s.plan), sure = useStore((s) => s.sure)
-  const names = Object.keys(house.finishes)
-  const finishes = useLoader(TextureLoader, names.map((n) => `${import.meta.env.BASE_URL}textures/${house.finishes[n].file}`))
-  const max = useThree((s) => s.gl.capabilities.getMaxAnisotropy())
+  const names = finishNames, finishes = useFinishes()
   const parts = useMemo(() => LAYERS.flatMap((layer) => [undefined, ...names].filter((n) => model.faces.some((f) => f.layer === layer && f.finish === n)).map((finish) => ({ key: `${layer}-${finish}`, layer, finish, ...geometry(layer, finish) }))), []) // eslint-disable-line
   const cuts = useMemo(() => ({ ground: cutTop('ground'), first: cutTop('first') }), [])
   const nextDoor = useMemo(() => { const b = house.blocks.find((q) => q.id === 'next-door')!; return lid(b.outline, [], b.y1 + 0.02) }, [])
   const material = useMemo(() => plaster(pictures), [pictures])
-  const made = useMemo(() => Object.fromEntries(names.map((n, i) => {
-    const t = finishes[i]
-    t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = max; t.needsUpdate = true
-    return [n, plaster(pictures, { finish: t })]
-  })), [pictures, finishes, max]) // eslint-disable-line
+  const made = useMemo(() => Object.fromEntries(names.filter((n) => !house.finishes[n].glass).map((n) => [n, plaster(pictures, { finish: finishes[n] })])), [pictures]) // eslint-disable-line
   Object.values(made).forEach((m) => { m.uniforms.bare.value = sure ? 1 : 0 })
   const walls = useRef<Group>(null)
   useEffect(() => {

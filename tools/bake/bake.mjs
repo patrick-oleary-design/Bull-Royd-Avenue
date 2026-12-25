@@ -54,7 +54,7 @@ console.log(`${faces.length} surfaces, ${nx} texels, ${samples} samples; sun ${s
 
 /** The whole atlas, lit, with one outside door open or none. */
 function shine(openDoor) {
-const solid = triangles(faces, atlas, (f) => f.layer !== 'open' && (f.layer !== 'shut' || doors.some((d) => d.outside && d.id === f.room && d.id !== openDoor)))
+const solid = triangles(faces, atlas, (f) => f.part !== 'glass' && f.layer !== 'open' && (f.layer !== 'shut' || doors.some((d) => d.outside && d.id === f.room && d.id !== openDoor)))
 const nt = solid.index.length / 3, head = new Int32Array([nt, nx, W, H]), tris = new Float32Array(nt * 18)
 for (let t = 0; t < nt; t++) {
   for (let k = 0; k < 3; k++) {
