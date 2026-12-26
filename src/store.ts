@@ -11,7 +11,7 @@ interface State {
   room: string | null
   /** What you'd use if you pressed E, and what that would do. */
   using: { id: string; label: string } | null
-  /** Which of the house's heights you are (Home.heights). */
+  /** Which of the house's heights you are, which is also the year you've come to (Home.heights). */
   height: string
   time: Time['id']
   set: (s: Partial<Omit<State, 'set'>>) => void

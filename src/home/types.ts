@@ -15,9 +15,16 @@ export type P2 = [x: number, z: number]
 export type Sure = 'plan' | 'photo' | 'guess'
 
 /** What something's made of: a repeating picture, and the colour it turns the light that bounces off it. */
-export interface Finish { file: string; /** Metres the picture covers. */ size: [number, number]; average: string; /** Stretched over each surface instead of repeating. */ fit?: boolean; /** Glass for a door: see `Leaf.lights`. */ glass?: boolean }
+export interface Finish { file: string; /** Metres the picture covers. */ size: [number, number]; average: string; /** Stretched over each surface instead of repeating. */ fit?: boolean; /** Shines by itself, this strongly: a screen. */ glow?: number; /** Glass for a door: see `Leaf.lights`. */ glass?: boolean }
 
 export interface Known { sure: Sure; note?: string }
+
+/**
+ * A year the house can be shown in. The house is written down once. Anything
+ * that was only there some of the time says which `era` it belongs to, and
+ * walls say what else they've worn (`Coat.in`).
+ */
+export interface Era { id: string; name: string }
 
 export interface Level {
   id: 'ground' | 'first'
@@ -31,7 +38,7 @@ export interface Level {
 export interface WallRun { from: P2; to: P2; y0: number; y1: number; /** No picture rail here. */ plain?: boolean }
 
 /** What's on a wall: paint, or a finish such as wallpaper. */
-export interface Coat { colour?: string; finish?: string }
+export interface Coat { colour?: string; finish?: string; /** What it was in other eras, by era. */ in?: Record<string, { colour?: string; finish?: string }> }
 
 export interface Room extends Partial<Known> {
   id: string
@@ -118,8 +125,20 @@ export interface Thing extends Known {
   id: string
   kind: 'tv-1990s' | 'gas-fire' | 'speaker' | 'tapes' | 'cabinet-front' | 'framed' | 'mirror' | 'spider-plant' | 'pot-plant' | 'dish' | 'radiator' | 'pendant'
     | 'settee' | 'spindle-chair' | 'curtain' | 'curtain-pole' | 'chandelier' | 'corner-shelf' | 'lamp' | 'umbrella-plant' | 'hanging-plant' | 'vase-of-lilies' | 'clock' | 'hi-fi' | 'cd-tower' | 'videos'
-    | 'bookshelf' | 'table' | 'candlestick' | 'garden-table' | 'garden-chair'
+    | 'bookshelf' | 'candlestick' | 'garden-table' | 'garden-chair'
+    | 'tv-1980s' | 'trestle-table' | 'double-bed' | 'wardrobe-fronts' | 'computer-desk' | 'keyboard-shelf' | 'desk-chair'
   layer: Block['layer']
+  /** Only there in this era. */
+  era?: string
+  /**
+   * It can be moved, between how it is and how it'd be with these changes. `name` is what
+   * moves; things with the same name move together. `use` is what E would do: [move it, put it back].
+   * `at` night: it moves by itself when it gets dark.
+   */
+  moves?: { name: string; use: [string, string]; to: Partial<Pick<Thing, 'at' | 'y' | 'size' | 'tuck'>>; night?: boolean; seconds?: number; /** You can also use it by looking this far above it: it may be out of sight under something. */ above?: number }
+  /** Curtains: which way they draw (−1 or 1 along their own width), and how something behind the hem pushes them: where along, how wide, how far, how high. */
+  draw?: 1 | -1
+  tuck?: [along: number, half: number, deep: number, high: number]
   at: P2
   y: number
   /** Degrees; 0 faces the street. */
@@ -179,7 +198,16 @@ export interface Stairs extends Known {
 export type Tone = 'wall' | 'floor' | 'ceiling' | 'trim' | 'stair' | 'outer' | 'roof' | 'grass' | 'paving' | 'road' | 'neighbour' | 'fitting' | 'dark'
 
 /** Somebody's height in a year you can visit. */
-export interface Height { id: string; year: string; label: string; metres: number }
+export interface Height { id: string; year: string; label: string; metres: number; /** Which house you find yourself in. */ era: string }
+
+/** Somebody with four legs. (Only a dog knows how to be a dog so far: src/dog.) */
+export interface Pet extends Known {
+  id: string
+  name: string
+  coat: { dark: string; light: string }
+  /** Favourite places to lie, as [x, y, z]. The first is where you'll find them. */
+  beds: [number, number, number][]
+}
 
 export interface Home {
   id: string
@@ -193,7 +221,10 @@ export interface Home {
   finishes: Record<string, Finish>
   stairs: Stairs
   /** Everything that gives light besides the sky. `light` is red, green, blue at one metre. */
-  lamps: { id: string; at: [number, number, number]; size: number; light: [number, number, number]; facing?: [number, number, number]; /** On by day too. */ always?: boolean }[]
+  lamps: { id: string; at: [number, number, number]; size: number; light: [number, number, number]; facing?: [number, number, number]; /** On by day too. */ always?: boolean; era?: string }[]
+  pets: Pet[]
+  /** Oldest first. */
+  eras: Era[]
   heights: Height[]
   /** Where two rooms want the same bit of space (stairs over a ceiling). Light this room as if nothing were there. */
   overlaps: { room: string; x: [number, number]; y: [number, number]; z: [number, number] }[]

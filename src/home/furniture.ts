@@ -6,18 +6,18 @@ import type { Thing } from './types'
  * Furniture of the nineties, each piece built from what the family photos
  * showed. x runs to its right, y up, z out of its front.
  */
-type Look = Pick<Facet, 'colour' | 'finish' | 'lit' | 'glow' | 'grain' | 'crop'>
-const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
-const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+export type Look = Pick<Facet, 'colour' | 'finish' | 'lit' | 'glow' | 'grain' | 'crop'>
+export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
+export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 /** A surface that knows which way it faces from the order of its corners (anticlockwise, seen from in front). */
-const face = (points: V3[], look: Look): Facet => { let n: V3 = [0, 0, 0]; points.forEach((a, i) => { n = add(n, cross(a, points[(i + 1) % points.length])) }); return { points, facing: unit(n), ...look } }
-const both = (points: V3[], look: Look, inner: Look = look): Facet[] => [face(points, look), face([...points].reverse(), inner)]
-const block = (r: Rect, z0: number, z1: number, look: Look): Facet[] => box(r, z0, z1, '#fff').map((f) => ({ ...f, colour: undefined, ...look }))
+export const face = (points: V3[], look: Look): Facet => { let n: V3 = [0, 0, 0]; points.forEach((a, i) => { n = add(n, cross(a, points[(i + 1) % points.length])) }); return { points, facing: unit(n), ...look } }
+export const both = (points: V3[], look: Look, inner: Look = look): Facet[] => [face(points, look), face([...points].reverse(), inner)]
+export const block = (r: Rect, z0: number, z1: number, look: Look): Facet[] => box(r, z0, z1, '#fff').map((f) => ({ ...f, colour: undefined, ...look }))
 
 /** Turned wood, or china: rings of different sizes strung along a line from a to b. `rings` are [how far along, radius]. */
-function turned(a: V3, b: V3, rings: [number, number][], look: Look | ((i: number, k: number) => Look), n = 6): Facet[] {
+export function turned(a: V3, b: V3, rings: [number, number][], look: Look | ((i: number, k: number) => Look), n = 6): Facet[] {
   const d = sub(b, a), up = unit(d), x = unit(Math.abs(up[1]) > 0.9 ? cross(up, [0, 0, 1]) : cross(up, [0, 1, 0])), z = cross(x, up), out: Facet[] = []
   const at = (i: number, k: number): V3 => { const t = ((k + 0.5) / n) * 2 * Math.PI, [s, r] = rings[i]; return add(add(add(a, d, s), x, Math.cos(t) * r), z, Math.sin(t) * r) }
   const mid = (i: number) => add(a, d, rings[i][0])
@@ -100,16 +100,29 @@ export function spindleChair(): Facet[] {
   return out
 }
 
-/** Plain navy curtain in deep pleats. It hangs down from where it's put. */
+/**
+ * Plain navy curtain in deep pleats, hung from rings. It hangs down from where it's put, which is the middle
+ * of it when it's open. `draw` is the way it goes when it's drawn; make it wider and it reaches that way, and the
+ * pleats open out. `tuck` pushes the lower part back, where there's a chair in the way.
+ */
 export function curtain(t: Thing): Facet[] {
-  const [w, h] = t.size!, n = Math.round(w / 0.032), out: Facet[] = [], z = (i: number) => (i % 2 ? 0.035 : -0.012) + Math.sin(i * 1.7) * 0.012, x = (i: number) => -w / 2 + (i / n) * w + Math.sin(i * 2.3) * 0.004
-  for (let i = 0; i < n; i++) { const hem = (k: number) => -h + Math.sin(k * 1.3) * 0.008; out.push(...both([[x(i), hem(i), z(i)], [x(i + 1), hem(i + 1), z(i + 1)], [x(i + 1), 0, z(i + 1)], [x(i), 0, z(i)]], { colour: i % 2 ? '#20232f' : '#262a38' })) }
+  const [w, h] = t.size!, n = 30, dir = t.draw ?? 1, from = -dir * 0.2, out: Facet[] = [], full = w > 0.6 ? 0.6 : 1, [tx, th, td, ty] = t.tuck ?? [0, 1, 0, 1]
+  const rows = [0, 0.3, 0.55, 0.8, 1]
+  const at = (i: number, r: number): V3 => {
+    const x = from + dir * ((i / n) * w + Math.sin(i * 2.3) * 0.05 * (w / n) * 8 * (i > 0 && i < n ? 0.12 : 0)), y = r === 1 ? -h + Math.sin(i * 1.3) * 0.008 : -h * r, low = Math.max(0, -y - ty) / Math.max(0.01, h - ty)
+    const pleat = ((i % 2 ? 0.036 : -0.02) + Math.sin(i * 1.7) * 0.01) * full * (0.75 + 0.35 * r), d = (x - tx) / th
+    return [x, y, pleat - td * Math.min(1, low * 1.35) * Math.exp(-(d ** 4))]
+  }
+  for (let i = 0; i < n; i++) for (let k = 0; k + 1 < rows.length; k++) {
+    const p = [at(i, rows[k + 1]), at(i + 1, rows[k + 1]), at(i + 1, rows[k]), at(i, rows[k])], q = dir > 0 ? p : [p[1], p[0], p[3], p[2]], c = i % 2 ? '#20233a' : '#272b42'
+    out.push(...both(q, { colour: c }).map((f) => ({ ...f, split: true })))
+  }
+  for (let i = 1; i < n; i += 4) { const x = from + dir * (i / n) * w; for (const f of box([x - 0.003, -0.012, x + 0.003, 0.044], -0.021, 0.021, '#8f7034')) out.push({ ...f, split: true }) }
   return out
 }
 export function curtainPole(t: Thing): Facet[] {
-  const w = t.size![0], BRASS: Look = { colour: '#b08d47' }, out = turned([-w / 2, 0, 0.07], [w / 2, 0, 0.07], [[0, 0.012], [1, 0.012]], BRASS, 7), n = Math.round(w / 0.1)
+  const w = t.size![0], BRASS: Look = { colour: '#b08d47' }, out = turned([-w / 2, 0, 0.07], [w / 2, 0, 0.07], [[0, 0.012], [1, 0.012]], BRASS, 7)
   for (const s of [-1, 1]) out.push(...turned([s * (w / 2), 0, 0.07], [s * (w / 2 + 0.06), 0, 0.07], [[0, 0.013], [0.15, 0.02], [0.3, 0.012], [0.6, 0.026], [0.85, 0.02], [1, 0.002]], BRASS, 7), ...box([s * (w / 2 - 0.12) - 0.012, -0.012, s * (w / 2 - 0.12) + 0.012, 0.012], 0, 0.07, '#a07f3e'))
-  for (let i = 0; i <= n; i++) { const x = -w / 2 + 0.03 + (i / n) * (w - 0.06); if (Math.abs(x) > w / 2 - (t.size![1] || 0.4)) out.push(...box([x - 0.003, -0.026, x + 0.003, 0.018], 0.05, 0.09, '#8f7034')) }
   return out
 }
 
@@ -223,14 +236,6 @@ export function bookshelf(t: Thing): Facet[] {
   return out
 }
 
-/** A drop-leaf pine table with an oilcloth on it. */
-export function table(t: Thing): Facet[] {
-  const [w, d] = t.size!, x = w / 2, z = d / 2, P: Look = { finish: 'pine' }, C: Look = { finish: 'oilcloth' }, out = [...block([-x, 0.71, x, 0.735], -z, z, { ...P, grain: { across: true } })]
-  for (const s of [-1, 1]) out.push(...block([-0.16, 0.05, 0.16, 0.71], s * (z - 0.16) - 0.014, s * (z - 0.16) + 0.014, P), ...block([-0.24, 0, 0.24, 0.055], s * (z - 0.16) - 0.025, s * (z - 0.16) + 0.025, P))
-  out.push(...block([-0.02, 0.2, 0.02, 0.28], -z + 0.16, z - 0.16, P))
-  for (const f of block([-x - 0.006, 0.52, x + 0.006, 0.74], -z - 0.006, z + 0.006, C)) if (f.facing[1] > -0.5) out.push(f)
-  return out
-}
 /** A twist of black iron with a cup for a candle. */
 export function candlestick(): Facet[] {
   const D: Look = { colour: '#24262a' }, out = turned([0, 0, 0], [0, 0.03, 0], [[0, 0.045], [0.4, 0.042], [1, 0.012]], D, 10), at = (i: number): V3 => { const q = i / 14, r = 0.02 * Math.sin(q * Math.PI); return [Math.cos(q * 7.5) * r, 0.03 + q * 0.2, Math.sin(q * 7.5) * r] }

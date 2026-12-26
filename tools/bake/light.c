@@ -79,6 +79,7 @@ static int *where, *chart, W, H, pass, passes; static V *E, *B, *L; typedef stru
 static void *work(void *arg) { (void)arg;
   for (;;) { pthread_mutex_lock(&lock); int from = nextRow; nextRow += 512; pthread_mutex_unlock(&lock); if (from >= nx) return 0;
     for (int i = from; i < nx && i < from + 512; i++) { Tex *x = &X[i]; uint64_t s = 88172645463325252ull ^ ((uint64_t)(i + 1) * 0x9E3779B97F4A7C15ull) ^ ((uint64_t)pass << 40); for (int k = 0; k < 4; k++) rnd(&s);
+      if (x->n.x > 15) continue; /* not there this time */
       int bounce = x->n.x < 5; V n = x->n; if (!bounce) n.x -= 10; /* bake.mjs adds 10 where the bounced light can be filled in from the neighbours */
       V o = add(x->p, mul(n, .0012f)); int at = where[i];
       if (pass == -3) { V sum = v(0, 0, 0); /* each lamp, a soft-edged ball of light */
@@ -93,11 +94,11 @@ static void *work(void *arg) { (void)arg;
           direct[at] = all / 9; continue; }
         /* near the edge of a shadow, look again, properly: the eye is very good at edges */
         int px = at % W, py = at / W, edge = 0; for (int dy = -3; dy <= 3 && !edge; dy++) for (int dx = -3; dx <= 3; dx++) { int u = px + dx, w = py + dy; if (u < 0 || w < 0 || u >= W || w >= H || chart[w * W + u] != chart[at] || !real[w * W + u]) continue; float q = first[w * W + u] / c; if (q > .002f && q < .998f) { edge = 1; break; } if (fabsf(first[w * W + u] - first[at]) > c * .01f) { edge = 1; break; } }
-        if (!edge) continue; float all = 0; int m = 220; float jx = rnd(&s), jy = rnd(&s);
+        if (!edge) continue; float all = 0; int m = spp < 40 ? 40 : 220; float jx = rnd(&s), jy = rnd(&s);
         for (int k = 0; k < m; k++) { float a = fmodf(jx + k * .7548776662f, 1) + rnd(&s) * .02f, b = fmodf(jy + k * .5698402910f, 1) + rnd(&s) * .02f; V p = add(o, add(mul(x->du, (a - .5f) * 2.2f), mul(x->dv, (b - .5f) * 2.2f))); all += lit(p, n, &s); }
         direct[at] = all / m; continue; }
       if (!bounce) continue;
-      int rays = pass == passes - 1 ? spp : spp / 4 > 48 ? spp / 4 : 48, back = 0; V sum = v(0, 0, 0); float jx = rnd(&s), jy = rnd(&s);
+      int rays = pass == passes - 1 ? spp : spp / 4 > 48 ? spp / 4 : spp < 48 ? spp : 48, back = 0; V sum = v(0, 0, 0); float jx = rnd(&s), jy = rnd(&s);
       for (int k = 0; k < rays; k++) { V d = around(n, 6.2831853f * fmodf(k * .61803399f + jy, 1), sqrtf(fmodf((k + .5f) / rays + jx, 1))); float f = 1e9; int q = trace(o, d, &f, 0);
         if (q < 0) { sum = add(sum, sky(d)); continue; } Tri *t = &T[q]; if (dot(t->n, d) > 0) { back++; continue; }
         int px = (int)(t->uv[0] * (1 - hu - hv) + t->uv[2] * hu + t->uv[4] * hv), py = (int)(t->uv[1] * (1 - hu - hv) + t->uv[3] * hu + t->uv[5] * hv);
@@ -107,7 +108,7 @@ static void *work(void *arg) { (void)arg;
 static void run(void) { int cores = (int)sysconf(_SC_NPROCESSORS_ONLN); if (cores < 1) cores = 1; if (cores > 32) cores = 32; pthread_t h[32]; nextRow = 0; for (int i = 0; i < cores; i++) pthread_create(&h[i], 0, work, 0); for (int i = 0; i < cores; i++) pthread_join(h[i], 0); }
 int main(int c, char **a) {
   FILE *f = fopen(a[1], "rb"); int head[4]; float env[15]; if (!f || fread(head, 4, 4, f) != 4 || fread(env, 4, 15, f) != 15) return 1;
-  nt = head[0]; nx = head[1]; W = head[2]; H = head[3]; spp = c > 3 ? atoi(a[3]) : 256; passes = 6;
+  nt = head[0]; nx = head[1]; W = head[2]; H = head[3]; spp = c > 3 ? atoi(a[3]) : 256; passes = spp < 40 ? 3 : 6;
   sun = unit(v(env[0], env[1], env[2])); sunCol = v(env[3], env[4], env[5]); skyLo = v(env[6], env[7], env[8]); skyHi = v(env[9], env[10], env[11]); glow = v(env[12], env[13], env[14]);
   if (fread(&bulbs, 4, 1, f) != 1) return 1; bulb = malloc(sizeof(Lamp) * (bulbs + 1)); if (fread(bulb, sizeof(Lamp), bulbs, f) != (size_t)bulbs) return 1;
   T = malloc(sizeof(Tri) * nt); I = malloc(4 * nt); C = malloc(sizeof(V) * nt); N = calloc(nt * 2 + 2, sizeof(Node)); X = malloc(sizeof(Tex) * nx); where = malloc(4 * nx); int px = W * H; chart = malloc(4 * px);

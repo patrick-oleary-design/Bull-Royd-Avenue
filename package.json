@@ -11,7 +11,8 @@
     "phone": "vite build && vite preview --host",
     "bake": "node tools/bake/bake.mjs",
     "single": "tsc --noEmit && vite build && node tools/single.mjs",
-    "test:walk": "node tools/walk-test.mjs"
+    "test:walk": "node tools/walk-test.mjs",
+    "test:dog": "node tools/dog-test.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^8.17.10",

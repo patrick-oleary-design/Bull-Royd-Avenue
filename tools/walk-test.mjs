@@ -40,13 +40,14 @@ tour('open it, and into the porch', [[1.66, 7.0]], 'porch', IN)
 tour('into the hall', [[1.66, 5.6]], 'hall', IN)
 tour('dining room', [[1.7, 3.35], [2.9, 3.33]], 'dining', IN)
 tour('through the arch to the living room', [[4, 3.4], [4, 5.5]], 'living', IN)
-tour('stand in the bay', [[4, 3.4], [3.84, 5.6], [3.84, 6.9], [4.1, 7.15]], 'bay', IN)
-tour('back round to the kitchen', [[4, 5], [3.6, 3.3], [1.6, 3.33], [1.28, 2.95], [1.28, 1.6]], 'kitchen', IN)
+tour('up to the bay, beside the armchair', [[4, 3.4], [3.3, 5.6], [3.2, 6.6]], 'living', IN)
+tour('round the sofa to the table and the computer', [[3.6, 5.6], [4, 3.45], [2.75, 3.4], [2.68, 2.4], [3, 2.02], [4.4, 1.95], [4.5, 0.6]], 'dining', IN)
+tour('back round to the kitchen', [[4.4, 1.95], [3, 2.02], [2.68, 2.4], [2.8, 3.33], [1.6, 3.33], [1.28, 2.95], [1.28, 1.6]], 'kitchen', IN)
 tour('back to the foot of the stairs', [[1.28, 3.2], [1.5, 5.6], [0.4, 5.6]], 'hall', IN)
 tour('up the stairs, round the corner, onto the landing', [[0.4, 3.5], [0.33, 2.98], [0.85, 2.95], [1.7, 3.0]], 'landing', UP)
 tour('bathroom', [[1.72, 2.0], [1.72, 1.0]], 'bathroom', UP)
 tour('toilet', [[1.72, 2.02], [0.9, 2.02]], 'toilet', UP)
-tour('bedroom 1', [[1.74, 2.28], [3.2, 2.3]], 'bedroom-1', UP)
+tour('bedroom 1, round the bed to the window', [[1.74, 2.28], [3.2, 2.3], [4.85, 2.2], [4.9, 0.6], [4.85, 2.2], [3.2, 2.3]], 'bedroom-1', UP)
 tour('bedroom 2', [[1.74, 2.3], [1.74, 4.28], [3.2, 4.4], [4, 5.5]], 'bedroom-2', UP)
 tour('bedroom 3', [[2.7, 4.28], [1.72, 4.25], [1.66, 5.6]], 'bedroom-3', UP)
 tour('back down to the hall', [[1.66, 4.3], [1.6, 3.0], [0.85, 2.95], [0.33, 2.98], [0.4, 3.6], [0.4, 5.6]], 'hall', IN)
@@ -98,11 +99,14 @@ const blocked = (name, from, to, up) => { standAt(from[0], floorAt(from[0], from
 blocked('no way under the stairs any more', [0.4, 1.9], [0.4, 2.9], IN)
 blocked('can’t climb through the hatch', [2.7, 0.4], [2.0, 0.4], IN)
 blocked('can’t walk through the front wall', [3, 9], [3, 6], OUT)
-blocked('can’t walk through the bay window', [4.15, 7.1], [4.15, 9], IN)
+blocked('can’t walk through the bay window', [3.55, 6.9], [3.55, 9], IN)
 blocked('can’t step off the landing', [1.6, 4.0], [0.6, 4.0], UP)
 blocked('can’t get into the stairs from the side', [1.5, 4.2], [0.4, 4.2], IN)
 blocked('can’t leave the stairs through the outside wall', [0.4, 3.0], [-1, 3.0], 1.9)
 blocked('can’t walk through the garden fence', [3, -5], [7, -5], OUT)
+// What's only there one year is only in the way that year
+for (const [era, want] of [['2000', false], ['1996', true]]) { walk.era = era; standAt(4.6, IN, 0.5, 0); say(go(5.8, 0.5, 0.12) === want, `${era}: ${want ? 'nothing in the alcove by the back window' : 'the computer is in the way'}`) }
+walk.era = '2000'
 // Lots of wandering at random: never through a floor, never into a wall
 let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647
 let lost = 0

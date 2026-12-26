@@ -21,6 +21,9 @@ Patrick's childhood home, rebuilt as a first-person walk in the browser. He'll a
 - Usable things are wrapped in `<Interactable>`, as in 28B. Doors move in `src/world/hinges.ts`.
 - Don't name two files the same but for capitals: macOS can't tell them apart.
 - Wall colours and papers are `paint` and `coats` on a room. Times of day are in `src/home/times.ts`; lamps are `house.lamps`.
+- Eras: the house is written once. A thing or a lamp that was only there in one says `era`; a wall says what else it wore with `in`. The last era in `house.eras` is the one everything else is a patch on.
+- Things that slide (curtains, the keyboard shelf) have `moves`: how they'd be when moved. They must be made of the same pieces both ways.
+- Kelly is in `src/dog`; what's particular to her is `house.pets`. After changing walls, floors or furniture: `npm run test:dog`.
 - Light is baked: `npm run bake` after any change to the geometry, or to a finish's average colour. If you forget, the page notices and falls back to flat light.
 - Before saying it works: `npm run build`, `npm run test:walk`, and look at it (`tools/look.mjs`).
 

@@ -15,6 +15,8 @@ export interface InteractableEntry {
   reach: number
   /** Degrees off centre at which it still answers, if there's nothing under the dot itself. */
   assist: number
+  /** False while it isn't there to be used. */
+  when: () => boolean
 }
 
 const entries = new Map<string, InteractableEntry>()

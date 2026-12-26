@@ -20,9 +20,13 @@ const SECONDS = 0.7
 export const useDoor = (d: Door) => { d.wants = d.wants ? 0 : 1 }
 export const doorLabel = (d: Door) => `${d.wants ? 'Close' : 'Open'} ${d.name.startsWith('Bedroom') ? '' : 'the '}${d.name}`
 
+/** Anybody who might be standing in a doorway. Nobody shuts a door on a dog: it waits. */
+export const inTheDoor: ((x: number, z: number, y: number) => boolean)[] = []
+
 export function moveDoors(dt: number) {
   for (const d of doors) {
     if (d.at === d.wants) continue
+    if (!d.wants && d.at > 0.5 && inTheDoor.some((is) => is(d.hinge[0] + (d.along[0] * d.width) / 2, d.hinge[1] + (d.along[1] * d.width) / 2, d.y[0]))) continue
     d.at = d.wants ? Math.min(1, d.at + dt / SECONDS) : Math.max(0, d.at - dt / SECONDS)
     d.now = d.at * d.at * (3 - 2 * d.at)
   }

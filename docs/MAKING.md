@@ -177,6 +177,38 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 5. **Mirrors in photos show the other side of the room.** One gave us the bay window from behind the camera.
 6. **A room full of things is much darker.** Navy carpet, navy curtains and dark paper drink the light. That's what it was like.
 
+## Stage 6: two eras, and somebody in the house (26 December 2026)
+
+**What went in:** a paragraph of memories, and four pictures from the web of things like the ones they had: a bed, a table, a desk, a television. No family photos.
+
+### What we did
+
+| | Step | How | In an app |
+| --- | --- | --- | --- |
+| 1 | **Eras** | The house is still written down once. A thing can say which era it belongs to; a wall can say what else it's worn | "Was this always here?" is one question per object |
+| 2 | **Light for each era** | The newest era has a whole light picture for each time of day. An older one has a patch with only the surfaces that look different, laid over it when it's needed | Automatic. The patch is about a third of the size and one more pass of the baker |
+| 3 | **Changing year** | What's different dissolves, speck by speck. Two papers on one wall share out the specks, so they never fight | The same for any house |
+| 4 | **Like this one, but…** | Four new pieces from shopping-style pictures and a sentence each | **Very promising.** People can find a picture of something *like* what they had far more easily than a photo of the thing itself, and there's nothing private in it |
+| 5 | **Things that move** | Built twice, before and after, out of the same pieces, and each lit where it is. The curtains slide between the two | Curtains, drawers, blinds, cupboard doors |
+| 6 | **Kelly** | Balls and tapers melted together, fur drawn in twelve layers, legs that reach for the real floor. She finds her way with the same walls and floors you walk on, so nothing had to be marked up for her | One dog is a set of numbers: height, ears, coat, markings. **Other animals and people are a much bigger job** |
+
+### What we learned
+
+1. **Memory is very good at arrangement.** "The sofa was nearer the living room, the chairs were round the table" fixed a room the photos had got wrong. Photos catch furniture that's been moved for the occasion.
+2. **Small facts have consequences, and they're checkable.** With the sofa where he put it, the dining room door had to open right back against the wall. The house argues back when a memory doesn't fit, which is useful.
+3. **An era is a short list.** Three things and two papers make it feel like a different year.
+4. **Somebody living in it changes it from a model to a home.** The dog did more for that than any piece of furniture.
+5. **Test behaviour by living with it, fast.** An hour with the dog takes ten seconds. The first run found her walking through walls when she turned round, and stuck on the stairs. No picture would have shown either.
+6. **She's a likeness, not a scan.** Her photo had been destroyed, as promised, before anybody asked for her. So her markings are a guess, and labelled as one. An app should ask "anyone else in this picture you'd like in the house?" *before* it destroys anything.
+
+### Choices, and what else we could have done
+
+| Choice | Why | Instead |
+| --- | --- | --- |
+| Year and height are one choice | You go back to 1996 as who you were in 1996 | Two menus. More freedom, less feeling |
+| One set of surfaces with light patches | The doors, stairs and garden are the same in every year, so they're only stored once | A separate model for each era: simpler, but twice the size for every year added |
+| The dog is made by code | Tiny, any size or colouring, and she fits the house's own light | A bought, animated model: quicker for one dog, but not *this* dog, and 5 to 20 MB |
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.
@@ -188,6 +220,6 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 - **Privacy is a pillar, not a policy page:** see `docs/PRIVACY.md`. Photos are read for context and then destroyed, and people are only recreated with permission.
 - **Rights:** listing photos belong to agents and maps to Google, so use them to measure and don't show or store them in what's shared. Somebody else probably lives there now: homes should be private by default, and exact addresses kept out of anything public.
 
-### How eras could work (proposal, not built)
+### What eras still need
 
-An era is a list of changes laid over the bare house: `1994: living-room walls → this wallpaper; arch → bricked up; front-door → the old wooden one; add: sofa, here`. A moment is an era plus a time of day, people and something that happens. The house never gets copied, so a correction to a wall fixes every year at once. The cost: light is baked, so each era needs its own light picture (about 1.7 MB and six minutes).
+They're built (stage 6) for things and wall coverings. A bricked-up arch or a front door that was replaced would need openings to have eras too. A **moment** is an era plus a time of day, people and something that happens: the next idea to try.

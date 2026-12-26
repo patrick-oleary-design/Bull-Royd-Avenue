@@ -24,13 +24,17 @@ export const walk = {
   yaw: (house.start.yaw * Math.PI) / 180, pitch: 0.07,
   lookYaw: (house.start.yaw * Math.PI) / 180, lookPitch: 0.07,
   vx: 0, vz: 0,
+  /** The era you're in: some of what's in the way is only there in one. */
+  era: house.eras[house.eras.length - 1].id,
   keys: new Set<string>(),
   /** The thumb stick on a phone: −1 to 1 each way. */
   stick: { x: 0, y: 0 },
 }
 
-interface Line { a: P2; b: P2; y0: number; y1: number }
+interface Line { a: P2; b: P2; y0: number; y1: number; /** Only in the way in this era. */ era?: string }
 export const lines: Line[] = []
+/** Anybody else about, and where they are just now. */
+export const others: (() => Line | null)[] = []
 const floors: { p: P2[]; y: number }[] = []
 
 // --- what's in the way ----------------------------------------------------------
@@ -46,11 +50,11 @@ const floors: { p: P2[]; y: number }[] = []
       if (Math.max(...t) - Math.min(...t) > STEP) lines.push({ a: at(Math.min(...s)), b: at(Math.max(...s)), y0: f.o[1] + Math.min(...t), y1: f.o[1] + Math.max(...t) })
     }
   }
-  const ring = (p: P2[], y0: number, y1: number) => p.forEach((a, i) => lines.push({ a, b: p[(i + 1) % p.length], y0, y1 }))
+  const ring = (p: P2[], y0: number, y1: number, era?: string) => p.forEach((a, i) => lines.push({ a, b: p[(i + 1) % p.length], y0, y1, era }))
   for (const b of house.blocks) if (b.kind === 'outside' && !b.soft) ring(b.outline, b.y0, b.y1)
   for (const t of house.things) if (t.solid) {
     const [half, back, front, high] = t.solid, a = (t.yaw * Math.PI) / 180, at = (x: number, z: number): P2 => [t.at[0] + x * Math.cos(a) + z * Math.sin(a), t.at[1] - x * Math.sin(a) + z * Math.cos(a)]
-    ring([at(-half, -back), at(half, -back), at(half, front), at(-half, front)], t.y, t.y + high)
+    ring([at(-half, -back), at(half, -back), at(half, front), at(-half, front)], t.y, t.y + high, t.era)
   }
   // The banisters, a shut front gate's worth of thickness each
   const s = house.stairs, turn = s.start - s.straight * s.going, first = house.levels[1].floor, edge = s.x[1] + s.top * s.going
@@ -108,9 +112,11 @@ function ceilingAt(x: number, z: number, y: number) {
 function pushOut(p: { x: number; z: number }, y: number) {
   // Doors first and walls after, so a closing door can nudge you but never through a wall
   const moving = doors.filter(inTheWay).map((d): Line => { const [a, b] = leafLine(d); return { a, b, y0: d.y[0], y1: d.y[1] } })
+  for (const o of others) { const l = o(); if (l) moving.push(l) }
   for (let pass = 0; pass < 4; pass++) {
     let moved = false
     for (const l of [...moving, ...lines]) {
+      if (l.era && l.era !== walk.era) continue
       if (l.y1 < y + STEP + 0.02 || l.y0 > y + HEAD) continue
       const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], q = dx * dx + dz * dz
       const t = q ? Math.min(1, Math.max(0, ((p.x - l.a[0]) * dx + (p.z - l.a[1]) * dz) / q)) : 0

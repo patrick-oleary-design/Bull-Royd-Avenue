@@ -17,14 +17,14 @@ const guesses = [
   ...[...house.openings, ...house.blocks, ...house.things].filter((b) => b.sure === 'guess' && b.note).map((b) => ({ id: b.id, name: NAMES(b.id), note: b.note! })),
 ]
 function NAMES(id: string) {
-  return ({ 'side-step': 'Side door step', 'garden-table': 'Garden table', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling' } as Record<string, string>)[id] ?? id
+  return ({ 'side-step': 'Side door step', 'garden-table': 'Garden table', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling', 'desk-chair': 'Computer chair', 'wardrobe-doors': 'Bedroom 1 wardrobes' } as Record<string, string>)[id] ?? id
 }
 
-/** How tall you are, by year. */
+/** Which year it is, and how tall you were. */
 function Heights() {
   const height = useStore((s) => s.height), set = useStore((s) => s.set)
   return (
-    <div className="heights" role="group" aria-label="How tall you are">
+    <div className="heights" role="group" aria-label="Year">
       {house.heights.map((h) => <button key={h.id} aria-pressed={height === h.id} onClick={() => set({ height: h.id })}><b>{h.year}</b> <span>{h.label}</span></button>)}
     </div>
   )
@@ -57,14 +57,14 @@ export function Hud() {
     return (
       <main className="start">
         <h1>Bull Royd Avenue</h1>
-        <p>Rebuilt from its floor plan, some photos and what we remember, the way it looked in the nineties.</p>
+        <p>Rebuilt from its floor plan, some photos and what we remember, as it was in 1996 or 2000.</p>
         <Heights />
         <button className="go" onClick={() => { hold(); set({ started: true }) }} autoFocus>Walk up to the house</button>
         <dl>
           {touch ? (
-            <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap a door</dt><dd>open or close it</dd></>
+            <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap</dt><dd>doors, curtains, Kelly</dd></>
           ) : (
-            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>open and close doors</dd><dt>T</dt><dd>change the time of day</dd><dt>H</dt><dd>change height</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
+            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>doors, curtains, Kelly</dd><dt>T</dt><dd>change the time of day</dd><dt>H</dt><dd>change the year</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
           )}
         </dl>
       </main>
@@ -81,10 +81,10 @@ export function Hud() {
           {!touch && <kbd>E</kbd>}{using.label}
         </button>
       )}
-      <nav className="tools" aria-label="View, time and height">
+      <nav className="tools" aria-label="View, time and year">
         <Menu label="View" value={view} choices={VIEWS} onChoose={(v) => { setPhotos(v === 'photos'); set({ plan: v === 'plan' ? 'ground' : false, sure: v === 'sure' }) }} />
         <Menu label="Time of day" value={time} choices={TIMES} onChoose={(t) => set({ time: t })} />
-        <Menu label="How tall you are" value={height} choices={HEIGHTS} onChoose={(h) => set({ height: h })} />
+        <Menu label="Year, and how tall you are" value={height} choices={HEIGHTS} onChoose={(h) => set({ height: h })} />
       </nav>
       {photos && (
         <div className="panel">

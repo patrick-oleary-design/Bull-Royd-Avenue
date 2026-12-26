@@ -1,9 +1,10 @@
 import * as made from './furniture'
+import * as later from './period'
 import type { Thing } from './types'
 
 export type V3 = [number, number, number]
 /** One flat surface of a thing, in its own space: x to its right, y up from what it stands on, z out of its front. */
-export interface Facet { points: V3[]; facing: V3; colour?: string; finish?: string; /** For timber and cloth: see Face. */ grain?: { across?: boolean; shift?: number }; /** Use only this much of the picture, across (finishes that `fit`). */ crop?: [number, number]; /** Shines: see Face. */ glow?: [string, number]; lit?: [string, number] }
+export interface Facet { points: V3[]; facing: V3; colour?: string; finish?: string; /** For timber and cloth: see Face. */ grain?: { across?: boolean; shift?: number }; /** Use only this much of the picture, across (finishes that `fit`). */ crop?: [number, number]; /** Shines: see Face. */ glow?: [string, number]; lit?: [string, number]; /** Always in triangles, however flat it is (so a thing that moves is made of the same pieces before and after). */ split?: boolean }
 
 /** A box with a different size front and back, which is most of what a television is. */
 export function hull(z0: number, z1: number, a: [number, number, number, number], b: [number, number, number, number], colour: string, ends = true): Facet[] {
@@ -142,7 +143,8 @@ export const THINGS: Record<Thing['kind'], (t: Thing) => Facet[]> = {
   'tv-1990s': tv1990s, 'gas-fire': gasFire, speaker, tapes, 'cabinet-front': cabinetFront, radiator, pendant,
   settee: made.settee, 'spindle-chair': made.spindleChair, curtain: made.curtain, 'curtain-pole': made.curtainPole, chandelier: made.chandelier, 'corner-shelf': made.cornerShelf, lamp: made.lamp,
   'umbrella-plant': made.umbrellaPlant, 'hanging-plant': made.hangingPlant, 'vase-of-lilies': made.vaseOfLilies, clock: made.clock, 'hi-fi': made.hiFi, 'cd-tower': made.cdTower, videos: made.videos,
-  bookshelf: made.bookshelf, table: made.table, candlestick: made.candlestick, 'garden-table': made.gardenTable, 'garden-chair': made.gardenChair,
+  bookshelf: made.bookshelf, candlestick: made.candlestick, 'garden-table': made.gardenTable, 'garden-chair': made.gardenChair,
+  'tv-1980s': later.tv1980s, 'trestle-table': later.trestleTable, 'double-bed': later.doubleBed, 'wardrobe-fronts': later.wardrobeFronts, 'computer-desk': later.computerDesk, 'keyboard-shelf': later.keyboardShelf, 'desk-chair': later.deskChair,
   framed: (t) => framed(t, { wide: 0.045, deep: 0.022, colour: t.colour }, { finish: t.finish, colour: t.finish ? undefined : '#e9e2d0' }),
   // The glass is drawn by world/Mirror.tsx. This is what's behind it
   mirror: (t) => framed(t, { wide: MIRROR_FRAME - 0.02, deep: 0.035, gilt: true, finish: t.finish, colour: t.colour }, { colour: '#a9adae' }),

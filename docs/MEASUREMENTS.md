@@ -69,17 +69,30 @@ Measured from the two living room photos, the same way as the heights: each corn
 - **Dining room:** pine shelves of books in the alcove by the opening, a pine cupboard under them; a table with a fruit-patterned cloth under the hatch; spindle chairs; vase of lilies on the mantel; pine across the top of the window
 - **Curtains** plain navy, on brass poles with rings. **Lights** brass with frosted tulips. **Coving** in both rooms
 
+## Patrick's answers (26 December 2026)
+
+- **Papers:** navy in 1996, blue-green by 2000. The furniture was the same
+- **Televisions:** 1996, a wooden one of about 1980: teak effect, dark rim, buttons and knobs down the right. 2000, the black one. Both stood near the front edge of the corner unit
+- **Bedroom 1:** the flowered paper was on the wall with the door, and the double bed stood against it: curved padded headboard, plain grey and white bedding. Three fitted wardrobes opposite
+- **Dining room:** the sofa was nearer the living room. All four wooden chairs round a medium-sized pine trestle table, next to the hatch. The table is 1.34 × 0.78 m here: what fits, with chairs both sides
+- **Armchair:** further back into the bay, turned more towards the television
+- **Computer, 2000:** in the alcove by the back window. A desk like the picture he sent but more curved; a big boxy monitor with its speakers built in, keyboard and mouse on a shelf that pulls out, the tower inside the desk on the right, a simple chair
+- **Kelly,** black and white, was the family's dog. In the house now
+
+Worked out from those: the dining room door has to open right back against the wall, or it would block the way past the sofa. The dining room's 1996 alcoves have the same navy paper as the living room's, as the blue-green ones matched.
+
 ## Still to ask
 
 1. Skirting board colours, room by room (he's going to send them)
-2. The landing: orange too? Which walls of Bedroom 1 had the paper?
+2. The landing: orange too?
 3. Did the hatch have doors?
-4. Which year should it be: blue-green papers, or the navy ones before them?
-5. Did the sofa in the dining room face the living room, or have its back to the fire? The photos show both
-6. The lights in the other rooms: what were the shades like?
-7. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
-8. The kitchen, bathroom, toilet and porch: colours, floors
-9. Was there a loft hatch, and where?
+4. Kelly: how big, what sort of ears and coat, where was she white? Was she there in 1996 as well as 2000?
+5. What stood in the alcove by the back window before the computer? What colour was the computer chair?
+6. Bedroom curtains, and the wardrobes: what were they like?
+7. The lights in the other rooms: what were the shades like?
+8. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
+9. The kitchen, bathroom, toilet and porch: colours, floors
+10. Was there a loft hatch, and where?
 
 ## What would help most
 

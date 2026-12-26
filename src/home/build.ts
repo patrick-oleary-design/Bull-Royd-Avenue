@@ -1,6 +1,6 @@
 import { ShapeUtils, Vector2 } from 'three'
 import { THINGS } from './things'
-import type { Block, Home, Leaf, Level, Opening, P2, Pane as Part, Room, Sure, Tone } from './types'
+import type { Block, Home, Leaf, Level, Opening, P2, Pane as Part, Room, Sure, Thing, Tone } from './types'
 
 /**
  * Home file in, surfaces out.
@@ -11,7 +11,7 @@ import type { Block, Home, Leaf, Level, Opening, P2, Pane as Part, Room, Sure, T
  * picture (the atlas), which tools/bake fills in.
  */
 export type V3 = [number, number, number]
-export type Layer = 'ground' | 'groundTop' | 'first' | 'firstTop' | 'roof' | 'out' | 'shut' | 'open'
+export type Layer = 'ground' | 'groundTop' | 'first' | 'firstTop' | 'roof' | 'out' | 'shut' | 'open' | 'rest' | 'moved'
 
 export interface Face {
   layer: Layer
@@ -28,6 +28,9 @@ export interface Face {
   /** Shines by itself, whatever falls on it: colour and strength. `glow` always, `lit` when the lamps are on. */
   glow?: [string, number]
   lit?: [string, number]
+  /** Only there in this era; or there in every era, but looking different `in` some. */
+  era?: string
+  in?: Record<string, { colour?: string; finish?: string }>
   o: V3; u: V3; v: V3; n: V3
   /** Flat outlines in the surface's own (u, v), anticlockwise. */
   polys: [number, number][][]
@@ -48,6 +51,12 @@ export interface DoorLeaf {
   /** Radians, fully open. */
   swing: number
   startsShut: boolean; outside: boolean
+}
+
+/** Something that can be moved, twice over, like a door: as it is, and as it'd be moved. Corner for corner the same. */
+export interface Mover {
+  id: string; name: string; use: [string, string]; night: boolean; seconds: number; above: number; era?: string; layer: Block['layer']
+  rest: [from: number, to: number]; moved: [from: number, to: number]
 }
 
 /** A pane of glass: four corners, anticlockwise from outside, and which way is out. */
@@ -88,6 +97,7 @@ export function buildHome(home: Home) {
   const faces: Face[] = []
   const doors: DoorLeaf[] = []
   const panes: Pane[] = []
+  const movers: Mover[] = []
   const level = (id: Level['id']) => home.levels.find((l) => l.id === id)!
 
   /** Any flat outline in space, facing roughly `towards`. */
@@ -213,7 +223,7 @@ export function buildHome(home: Home) {
       const breaks = slopes.flatMap((s) => { const f = depth(s), f0 = f(w.from), f1 = f(w.to); return Math.abs(f1 - f0) < EPS ? [] : [((run - f0) / (f1 - f0)) * l] })
       const top = slopes.length ? (p: P2) => Math.min(w.y1, height(p)) : w.y1, near = (a: P2, b: P2) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01
       const own = room.coats?.find((c) => (near(c.from, w.from) && near(c.to, w.to)) || (near(c.from, w.to) && near(c.to, w.from))), coat = own ?? room.paint
-      const how = { ...about, part: 'wall', tone: 'wall' as Tone, finish: coat?.finish, colour: coat?.colour, sure: coat?.sure === 'guess' ? 'guess' as Sure : sure }
+      const how = { ...about, part: 'wall', tone: 'wall' as Tone, finish: coat?.finish, colour: coat?.colour, in: coat?.in, sure: coat?.sure === 'guess' ? 'guess' as Sure : sure }
       const rail = room.pictureRail && room.paint?.above && !own ? L.floor + room.pictureRail : 0
       if (rail && rail > w.y0 && rail < w.y1) {
         wall(w.from, w.to, w.y0, typeof top === 'number' ? rail : (p) => Math.min(rail, top(p)), breaks, how)
@@ -530,9 +540,16 @@ export function buildHome(home: Home) {
     cut.forEach((h, i) => { if (h) hollow(o[i], o[(i + 1) % o.length], !same(h.from, o[i]), b, h.in, about) })
   }
   for (const t of home.things) {
+    if (!t.moves) { place(t, t.layer); continue }
+    const rest: [number, number] = [faces.length, 0]; place(t, 'rest'); rest[1] = faces.length
+    const moved: [number, number] = [faces.length, 0]; place({ ...t, ...t.moves.to }, 'moved'); moved[1] = faces.length
+    if (rest[1] - rest[0] !== moved[1] - moved[0]) throw new Error(`${t.id} isn't made of the same pieces once it's moved`)
+    movers.push({ id: t.id, name: t.moves.name, use: t.moves.use, night: !!t.moves.night, seconds: t.moves.seconds ?? 1, above: t.moves.above ?? 0, era: t.era, layer: t.layer, rest, moved })
+  }
+  function place(t: Thing, layer: Layer) {
     const a = (t.yaw * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a)
     const turn = ([x, y, z]: V3): V3 => [x * c + z * n, y, -x * n + z * c]
-    for (const f of THINGS[t.kind](t)) for (const points of planar(f.points)) flat(points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer: t.layer, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: t.layer !== 'out', finish: f.finish, colour: f.colour, glow: f.glow, lit: f.lit, grain: f.grain, crop: f.crop })
+    for (const f of THINGS[t.kind](t)) for (const points of f.split ? [[f.points[0], f.points[1], f.points[2]], [f.points[0], f.points[2], f.points[3]]] : planar(f.points)) flat(points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer, era: t.era, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: t.layer !== 'out', finish: f.finish, colour: f.colour, glow: f.glow, lit: f.lit, grain: f.grain, crop: f.crop })
   }
   for (const s of home.shell) s.run.slice(1).forEach((b, i) => wall(s.run[i], b, s.y0, s.y1, [], { layer: s.level, part: 'outside wall', tone: s.tone ?? 'outer', finish: s.finish, sure: 'plan', inside: false }))
   for (const p of home.pipes) beam(p.from, p.to, p.size[0], p.size[1], { layer: p.layer, part: 'pipe', tone: 'dark', colour: p.colour, sure: 'photo', inside: false }, true)
@@ -558,7 +575,7 @@ export function buildHome(home: Home) {
     lay(clip(mid, (p) => N.z0 - p[1]), 'far ground'); lay(clip(mid, (p) => p[1] - N.z1), 'far ground')
   }
 
-  return { faces, steps, doors, panes, ...pack(faces) }
+  return { faces, steps, doors, panes, movers, ...pack(faces) }
 }
 
 // --- the atlas -----------------------------------------------------------------
@@ -628,6 +645,9 @@ export function triangles(faces: Face[], atlas: [number, number], want: (f: Face
   })
   return { position: new Float32Array(position), normal: new Float32Array(normal), uv: new Float32Array(uv), place: new Float32Array(place), fit: new Float32Array(fit), index: new Uint32Array(index), face: new Uint32Array(face) }
 }
+
+/** What a surface is made of in an era; nothing if it isn't there. */
+export const madeOf = (f: Face, era: string) => (f.era && f.era !== era ? undefined : { finish: f.in?.[era] ? f.in[era].finish : f.finish, colour: f.in?.[era] ? f.in[era].colour : f.colour })
 
 /** A short fingerprint, so the page can tell if the light was made for this exact house. */
 export function fingerprint(m: Mesh) {

@@ -47,4 +47,4 @@ export const TIMES: Time[] = [
 export const timeCalled = (id: string) => TIMES.find((t) => t.id === id)!
 
 /** The lamps that are on, as the baker wants them: where, how big, how bright, and which way they face (0,0,0: every way). */
-export const lampsAt = (home: Home, t: Time) => home.lamps.filter((l) => t.lamps || l.always).map((l) => [...l.at, l.size, ...l.light, ...(l.facing ?? [0, 0, 0])])
+export const lampsAt = (home: Home, t: Time, era: string) => home.lamps.filter((l) => (t.lamps || l.always) && (!l.era || l.era === era)).map((l) => [...l.at, l.size, ...l.light, ...(l.facing ?? [0, 0, 0])])

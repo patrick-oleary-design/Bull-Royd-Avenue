@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef } from 'react'
 import { Vector3, type PerspectiveCamera } from 'three'
 import { useStore } from '../store'
-import { house } from '../world/model'
+import { eraOf, house } from '../world/model'
 import { held, hold, mouse as pointer } from './mouse'
 import { eyeOf, inDoorway, look, roomAt, step, walk } from './walk'
 
@@ -77,6 +77,7 @@ export function Player() {
       if (camera.fov !== 42) { camera.fov = 42; camera.updateProjectionMatrix() }
       return
     }
+    walk.era = eraOf(s.height)
     walk.grow = eyeOf(house.heights.find((h) => h.id === s.height)!.metres)
     if (edge.current && s.started && !held()) look(edge.current * dt * 700, 0)
     if (s.started) step(Math.min(dt, 0.05))

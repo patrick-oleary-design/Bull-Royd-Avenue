@@ -23,6 +23,7 @@ export function InteractionManager() {
       ray.setFromCamera(at, camera)
       for (const hit of ray.intersectObjects(interactables.objects(), true)) {
         const e = interactables.get(findInteractableId(hit.object) ?? '')
+        if (e && !e.when()) continue
         if (e && hit.distance <= e.reach && clear(hit.distance)) return e.id
         break
       }
@@ -31,6 +32,7 @@ export function InteractionManager() {
       eye.setFromMatrixPosition(camera.matrixWorld); camera.getWorldDirection(ahead)
       let best: string | null = null, least = 1
       for (const e of interactables.all()) {
+        if (!e.when()) continue
         box.setFromObject(e.object)
         box.clampPoint(eye, to).sub(eye)
         if (to.length() > e.reach) continue

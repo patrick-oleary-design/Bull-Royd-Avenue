@@ -1,7 +1,7 @@
-import { useLoader } from '@react-three/fiber'
+import { useFrame, useLoader } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, Color, ShapeUtils, TextureLoader, Vector2, type Group, type Texture } from 'three'
-import { triangles, type Face, type Layer } from '../home/build'
+import { BufferAttribute, BufferGeometry, Color, ShapeUtils, TextureLoader, Vector2, type Group, type Mesh, type Texture } from 'three'
+import { madeOf, triangles, type Face, type Layer } from '../home/build'
 import { TONES } from '../home/tones'
 import type { Sure } from '../home/types'
 import { solid } from '../interactions/registry'
@@ -10,14 +10,16 @@ import { house, lightMatches, model } from './model'
 import { finishNames, useFinishes } from './finishes'
 import { Mirrors } from './Mirror'
 import { plaster } from './surface'
-import { firstLight, lightFiles } from './times'
+import { eras, firstLight, lightFiles } from './times'
 
 const LAYERS: Layer[] = ['ground', 'groundTop', 'first', 'firstTop', 'roof', 'out']
 export const SURE_COLOUR: Record<Sure, string> = { plan: '#e9e5dd', photo: '#8fb4c9', guess: '#e58a4e' }
 
+/** The things that are the same in every era are drawn together; what's particular to one is drawn apart, so it can come and go. */
+const belongs = (f: Face, finish: string | undefined, year?: string) => (year ? !!(f.era || f.in) && !!madeOf(f, year) && madeOf(f, year)!.finish === finish : !f.era && !f.in && f.finish === finish)
 /** One mesh per layer and finish, so the plan can lift the lid off. Colour is per corner; light comes from the picture. */
-function geometry(layer: Layer, finish?: string) {
-  const m = triangles(model.faces, model.atlas, (f: Face) => f.layer === layer && f.finish === finish)
+function geometry(layer: Layer, finish?: string, year?: string) {
+  const m = triangles(model.faces, model.atlas, (f: Face) => f.layer === layer && belongs(f, finish, year))
   const g = new BufferGeometry()
   g.setAttribute('position', new BufferAttribute(m.position, 3))
   g.setAttribute('uv', new BufferAttribute(m.uv, 2))
@@ -69,12 +71,11 @@ export function House() {
   firstLight(useLoader(TextureLoader, lightFiles('day')) as Texture[])
   const plan = useStore((s) => s.plan), sure = useStore((s) => s.sure)
   const names = finishNames, finishes = useFinishes()
-  const parts = useMemo(() => LAYERS.flatMap((layer) => [undefined, ...names].filter((n) => model.faces.some((f) => f.layer === layer && f.finish === n)).map((finish) => ({ key: `${layer}-${finish}`, layer, finish, ...geometry(layer, finish) }))), []) // eslint-disable-line
+  const parts = useMemo(() => [undefined, ...house.eras.map((e) => e.id)].flatMap((year) => LAYERS.flatMap((layer) => [undefined, ...names].filter((n) => model.faces.some((f) => f.layer === layer && belongs(f, n, year)))
+    .map((finish) => ({ key: `${layer}-${finish}-${year ?? 'always'}`, layer, finish, year, ...geometry(layer, finish, year), material: plaster(finish ? { finish: finishes[finish], year, glow: house.finishes[finish].glow } : { shines: true, year }) })))), []) // eslint-disable-line
   const cuts = useMemo(() => ({ ground: cutTop('ground'), first: cutTop('first') }), [])
   const nextDoor = useMemo(() => { const b = house.blocks.find((q) => q.id === 'next-door')!; return lid(b.outline, [], b.y1 + 0.02) }, [])
-  const material = useMemo(() => plaster({ shines: true }), [])
-  const made = useMemo(() => Object.fromEntries(names.filter((n) => !house.finishes[n].glass).map((n) => [n, plaster({ finish: finishes[n] })])), []) // eslint-disable-line
-  Object.values(made).forEach((m) => { m.uniforms.bare.value = sure ? 1 : 0 })
+  parts.forEach((p) => { if (p.finish) p.material.uniforms.bare.value = sure ? 1 : 0 })
   const walls = useRef<Group>(null)
   useEffect(() => {
     const mine = walls.current?.children.filter((c) => c.name) ?? []
@@ -82,6 +83,9 @@ export function House() {
     return () => mine.forEach((m) => solid.delete(m))
   }, [])
   useMemo(() => parts.forEach((p) => p.g.setAttribute('color', sure ? p.sure : p.tone)), [parts, sure])
+  // Nothing of a year that isn't showing gets drawn, or gets in the way
+  const meshes = useRef(new Map<string, Mesh>())
+  useFrame(() => { for (const p of parts) if (p.year) { const m = meshes.current.get(p.key), on = eras[p.year].there.value > 0; if (m) { m.visible = on && show(p.layer); if (on) solid.add(m); else solid.delete(m) } } })
   const show = (l: Layer) => {
     if (!plan) return true
     if (plan === 'ground') return l === 'ground' || l === 'out'
@@ -89,7 +93,7 @@ export function House() {
   }
   return (
     <group ref={walls}>
-      {parts.map((p) => <mesh key={p.key} name={p.key} geometry={p.g} material={p.finish ? made[p.finish] : material} visible={show(p.layer)} />)}
+      {parts.map((p) => <mesh key={p.key} name={p.key} geometry={p.g} material={p.material} visible={show(p.layer) && (!p.year || eras[p.year].there.value > 0)} ref={(m) => { if (m) meshes.current.set(p.key, m) }} />)}
       <Mirrors />
       {plan && <mesh geometry={cuts[plan]}><meshBasicMaterial color="#4a4640" /></mesh>}
       {plan && <mesh geometry={nextDoor}><meshBasicMaterial color="#a39d92" /></mesh>}
