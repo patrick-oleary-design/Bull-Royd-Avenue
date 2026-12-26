@@ -98,7 +98,7 @@ function pillow(c: V3, w: number, h: number, fat: number, lean: number, turn: nu
   return out
 }
 /** Something spread over a bed `W` either side of the middle and `L` long, with its top at `top`. */
-const cover = (W: number, L: number, top = 0.56, plump = 0.05) => (lift: number, from: number, to: number, colour: string, hang: number): Facet[] => {
+const cover = (W: number, L: number, top = 0.56, plump = 0.05) => (lift: number, from: number, to: number, colour: string | { finish: string; tile: [number, number] }, hang: number): Facet[] => {
   const out: Facet[] = []
   // s and v are distances over the cloth: past the edge of the bed they go down instead of along
   const W0 = W - 0.045, L0 = L - 0.06, drop = [0.03, 0.065, 0.11, hang], across = Array.from({ length: 13 }, (_, i) => -W0 + (i / 12) * 2 * W0), ss = [...[...drop].reverse().map((d) => -W0 - d), ...across, ...drop.map((d) => W0 + d)]
@@ -109,7 +109,11 @@ const cover = (W: number, L: number, top = 0.56, plump = 0.05) => (lift: number,
     const puff = plump * hill(u, 2.5) + (0.006 * Math.sin(v * 9 + s * 5) + 0.005 * Math.sin(s * 14 - v * 5)) * (1 - u ** 4), wave = 0.007 * Math.sin((a > 0 ? v : s) * 17) * Math.min(1, d / 0.1)
     return [Math.sign(s) * (Math.min(Math.abs(s), W0) + (out_(a) + (a > 0 ? wave : 0) + lift * Math.min(1, a / 0.05)) * corner), top + puff + lift - fall(d), Math.min(v, L0) + (out_(b) + (b > 0 ? wave : 0) + lift * Math.min(1, b / 0.05)) * corner]
   }
-  for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < vs.length; j++) out.push(face([at(ss[i], vs[j + 1]), at(ss[i + 1], vs[j + 1]), at(ss[i + 1], vs[j]), at(ss[i], vs[j])], { colour }))
+  for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < vs.length; j++) {
+    const c = [[ss[i], vs[j + 1]], [ss[i + 1], vs[j + 1]], [ss[i + 1], vs[j]], [ss[i], vs[j]]], f = face(c.map(([s, v]) => at(s, v)), typeof colour === 'string' ? { colour } : { finish: colour.finish })
+    // A pattern lies on the cloth, the right way up from the foot of the bed, starting top left
+    out.push(typeof colour === 'string' ? f : { ...f, print: c.map(([s, v]) => [s / colour.tile[0] + 0.5, (from + 0.02 - v) / colour.tile[1]]) })
+  }
   return out.map((f) => ({ ...f, split: true }))
 }
 /**
@@ -140,9 +144,11 @@ export function doubleBed(t: Thing): Facet[] {
   return out
 }
 
-/** A single bed: a pine headboard, a plain divan, one pillow and a duvet in `colour`. The headboard's at z = 0. */
+/** The patchwork's picture is six patches by five, and a patch is this big. */
+const PATCH = 0.165, SPREAD = (t: Thing, plain: string) => (t.finish ? { finish: t.finish, tile: [PATCH * 6, PATCH * 5] as [number, number] } : t.colour ?? plain)
+/** A single bed: a pine headboard, a plain divan, one pillow and a duvet in `colour`, or a cover made of a `finish`. The headboard's at z = 0. */
 export function singleBed(t: Thing): Facet[] {
-  const W = (t.size?.[0] ?? 0.86) / 2, L = t.size?.[1] ?? 1.92, P: Look = { finish: 'pine' }, out: Facet[] = [], BASE: Look = { colour: '#d9d4c8' }, c = t.colour ?? '#3d5a9c'
+  const W = (t.size?.[0] ?? 0.86) / 2, L = t.size?.[1] ?? 1.92, P: Look = { finish: 'pine' }, out: Facet[] = [], BASE: Look = { colour: '#d9d4c8' }, c = SPREAD(t, '#3d5a9c')
   for (const s of [-1, 1]) out.push(...block([s > 0 ? W - 0.05 : -W, 0, s > 0 ? W : -W + 0.05, 0.86], 0, 0.045, P))
   const g: Look = { ...P, grain: { across: true } }
   out.push(...block([-W + 0.05, 0.74, W - 0.05, 0.83], 0.008, 0.036, g), ...block([-W + 0.05, 0.36, W - 0.05, 0.45], 0.008, 0.036, g))
@@ -347,4 +353,64 @@ export function deskChair(t: Thing): Facet[] {
   pad((u, v, k) => [u * 0.19, 0.79 + v * 0.13, -0.215 - u * u * -0.03 - v * 0.02 + k * 0.05])
   out.push(...turned([0, 0.42, -0.1], [0, 0.44, -0.235], [[0, 0.014], [1, 0.014]], B, 6), ...turned([0, 0.43, -0.235], [0, 0.8, -0.225], [[0, 0.016], [1, 0.014]], B, 6))
   return out
+}
+
+const PINE: Look = { finish: 'pine' }, LONG: Look = { finish: 'pine', grain: { across: true } }
+/** A length of pine, with the grain along it whichever way it lies. */
+const plank = (r: Rect, z0: number, z1: number, shift = 0): Facet[] => {
+  const w = r[2] - r[0], h = r[3] - r[1], d = Math.abs(z1 - z0)
+  return box(r, Math.min(z0, z1), Math.max(z0, z1), '#fff').map((f) => {
+    const n = f.facing, [u, v] = Math.abs(n[2]) > 0.5 ? [w, h] : Math.abs(n[1]) > 0.5 ? [w, d] : [d, h] // how far it runs across and up each face
+    return { ...f, colour: undefined, finish: 'pine', grain: { across: u > v, shift: shift + r[0] * 0.7 + r[1] * 1.3 } }
+  })
+}
+
+/** A single bed in a pine frame: posts, rails and slats at each end. White bedding, unless it says. The headboard's at z = 0. */
+export function pineBed(t: Thing): Facet[] {
+  const W = (t.size?.[0] ?? 0.96) / 2, L = t.size?.[1] ?? 1.98, P = 0.055, out: Facet[] = [], c = SPREAD(t, '#f3f2ee')
+  for (const [z, high] of [[0, 0.92], [L - P, 0.56]] as const) {
+    for (const s of [-1, 1]) out.push(...plank([s > 0 ? W - P : -W, 0, s > 0 ? W : -W + P, high], z, z + P, s * 0.2), ...turned([s * (W - P / 2), high, z + P / 2], [s * (W - P / 2), high + 0.05, z + P / 2], [[0, 0.02], [0.3, 0.018], [0.55, 0.03], [0.85, 0.026], [1, 0.004]], PINE, 10))
+    out.push(...plank([-W + P, high - 0.12, W - P, high - 0.03], z + 0.012, z + 0.042), ...plank([-W + P, 0.3, W - P, 0.39], z + 0.012, z + 0.042, 0.4))
+    for (let i = 0; i < 7; i++) { const x = -W + P + ((i + 0.5) / 7) * 2 * (W - P); out.push(...plank([x - 0.017, 0.39, x + 0.017, high - 0.12], z + 0.018, z + 0.036)) }
+  }
+  for (const s of [-1, 1]) out.push(...plank([s > 0 ? W - 0.03 : -W, 0.2, s > 0 ? W : -W + 0.03, 0.34], P, L - P, s * 0.3))
+  out.push(...board([[-W + 0.03, P], [W - 0.03, P], [W - 0.03, L - P], [-W + 0.03, L - P]], 0.27, 0.3, PINE), ...board([[-W + 0.05, 0.07], [W - 0.05, 0.07], [W - 0.05, L - 0.13], [-W + 0.05, L - 0.13]], 0.3, 0.46, { colour: '#ecebe7' }))
+  const over = cover(W - 0.032, L - 0.095, 0.495, 0.045)
+  return [...out, ...over(0, 0.645, L + 0.02, c, 0.13), ...over(0.022, 0.44, 0.66, '#f4f3ef', 0.115), ...pillow([0, 0.585, 0.26], 0.32, 0.2, 0.075, 1.15, 0.02, '#f5f4f0')]
+}
+
+const knob = (x: number, y: number, z: number): Facet[] => turned([x, y, z], [x, y, z + 0.034], [[0, 0.009], [0.35, 0.008], [0.6, 0.018], [0.85, 0.017], [1, 0.007]], PINE, 10)
+/** A pine wardrobe with two panelled doors, a moulding round the top and a plinth. `size` is how wide and how high. */
+export function pineWardrobe(t: Thing): Facet[] {
+  const [w, h] = t.size!, x = w / 2, D = 0.54, out: Facet[] = [...plank([-x + 0.01, 0, x - 0.01, 0.09], 0.01, D - 0.012), ...plank([-x, 0.09, x, h - 0.06], 0.005, D - 0.02)]
+  out.push(...hull(D + 0.012, 0, [-x - 0.012, h - 0.065, x + 0.012, h - 0.03], [-x - 0.012, h - 0.065, x + 0.012, h - 0.03], '#fff').map((f) => ({ ...f, colour: undefined, ...LONG })), ...hull(D + 0.03, 0, [-x - 0.03, h - 0.03, x + 0.03, h], [-x - 0.03, h - 0.03, x + 0.03, h], '#fff').map((f) => ({ ...f, colour: undefined, ...LONG })))
+  for (const s of [-1, 1]) {
+    const a = s < 0 ? -x + 0.02 : 0.002, b = s < 0 ? -0.002 : x - 0.02, y0 = 0.11, y1 = h - 0.08, m = 0.075, mid = y0 + (y1 - y0) * 0.34, z = D - 0.02
+    out.push(...plank([a, y0, a + m, y1], z, D), ...plank([b - m, y0, b, y1], z, D, 0.3), ...plank([a + m, y0, b - m, y0 + m], z, D), ...plank([a + m, y1 - m, b - m, y1], z, D), ...plank([a + m, mid, b - m, mid + m], z, D))
+    for (const [p, q] of [[y0 + m, mid], [mid + m, y1 - m]]) { const r: Rect = [a + m + 0.03, p + 0.03, b - m - 0.03, q - 0.03]; out.push(...plank([a + m, p, b - m, q], z - 0.001, z + 0.003, 0.6), ...hull(z + 0.013, z + 0.003, r, [r[0] - 0.02, r[1] - 0.02, r[2] + 0.02, r[3] + 0.02], '#fff').map((f) => ({ ...f, colour: undefined, ...PINE, grain: { shift: 0.6 + p } }))) }
+    out.push(...knob(s < 0 ? b - 0.035 : a + 0.035, mid + 0.14, D))
+  }
+  return out
+}
+/** A wide pine chest with `count` long drawers, two knobs on each. */
+export function chestOfDrawers(t: Thing): Facet[] {
+  const [w, h] = t.size!, x = w / 2, D = 0.42, n = t.count ?? 3, out: Facet[] = [...plank([-x, 0.07, x, h - 0.025], 0.005, D - 0.016), ...plank([-x - 0.018, h - 0.025, x + 0.018, h], 0, D + 0.018)]
+  // A plinth with a shallow arch cut out of it, so it stands on four feet
+  for (const s of [-1, 1]) out.push(...plank([s < 0 ? -x : x - 0.11, 0, s < 0 ? -x + 0.11 : x, 0.07], 0.01, D - 0.004, s * 0.2))
+  out.push(...plank([-x + 0.11, 0.04, x - 0.11, 0.07], D - 0.02, D - 0.004))
+  const y0 = 0.085, high = (h - 0.04 - y0) / n
+  for (let i = 0; i < n; i++) { const a = y0 + i * high, r: Rect = [-x + 0.028, a + 0.008, x - 0.028, a + high - 0.008]; out.push(...hull(D + 0.002, D - 0.016, [r[0] + 0.008, r[1] + 0.008, r[2] - 0.008, r[3] - 0.008], r, '#fff').map((f) => ({ ...f, colour: undefined, ...LONG, grain: { across: true, shift: i * 0.37 } }))); for (const s of [-1, 1]) out.push(...knob(s * x * 0.56, a + high / 2, D + 0.002)) }
+  return out
+}
+
+/** The cards on the sheet: seven across, four down, A first. */
+const SHEET = [7, 4]
+/** Picture cards of the alphabet side by side on a wall: the letters in `text`, each one `size`. The bottom edge is at y = 0. */
+export function letters(t: Thing): Facet[] {
+  const [w, h] = t.size!, all = [...t.text!]
+  return all.flatMap((l, i): Facet[] => {
+    const k = l.charCodeAt(0) - 65, c = k % SHEET[0], r = Math.floor(k / SHEET[0]), x = (i - all.length / 2) * w
+    const u = [c / SHEET[0], (c + 1) / SHEET[0]], v = [1 - (r + 1) / SHEET[1], 1 - r / SHEET[1]]
+    return [{ points: [[x, 0, 0.002], [x + w, 0, 0.002], [x + w, h, 0.002], [x, h, 0.002]], facing: [0, 0, 1], finish: t.finish, print: [[u[0], v[0]], [u[1], v[0]], [u[1], v[1]], [u[0], v[1]]] }]
+  })
 }

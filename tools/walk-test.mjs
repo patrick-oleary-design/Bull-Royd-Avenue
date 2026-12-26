@@ -48,7 +48,7 @@ tour('back to the foot of the stairs', [[1.28, 3.2], [1.5, 5.6], [0.4, 5.6]], 'h
 tour('up the stairs, round the corner, onto the landing', [[0.4, 3.5], [0.33, 2.98], [0.85, 2.95], [1.7, 3.0]], 'landing', UP)
 tour('bathroom', [[1.72, 2.0], [1.72, 1.0]], 'bathroom', UP)
 tour('toilet', [[1.72, 2.02], [0.9, 2.02]], 'toilet', UP)
-tour('bedroom 1, round the bed to the window', [[1.74, 2.28], [3.2, 2.3], [4.85, 2.2], [4.9, 0.6], [4.85, 2.2], [3.2, 2.3]], 'bedroom-1', UP)
+tour('bedroom 1, round the bed to the window', [[1.72, 2.02], [1.74, 3.25], [2.9, 3.2], [4.85, 2.2], [4.9, 0.6], [4.85, 2.2], [2.9, 3.2]], 'bedroom-1', UP)
 tour('bedroom 2', [[1.74, 2.3], [1.74, 4.28], [3.2, 4.4], [4, 5.5]], 'bedroom-2', UP)
 tour('bedroom 3', [[2.7, 4.28], [1.72, 4.25], [1.66, 5.6]], 'bedroom-3', UP)
 tour('back down to the hall', [[1.66, 4.3], [1.6, 3.0], [0.85, 2.95], [0.33, 2.98], [0.4, 3.6], [0.4, 5.6]], 'hall', IN)
@@ -59,6 +59,7 @@ say(!go(-0.95, 6.5), 'the side gate is shut'); gate('side-gate', true)
 tour('open it, and round the side to the back garden', [[-0.95, 8.0], [-0.95, -0.8], [2.5, -5]], 'outside', OUT)
 tour('down the path', [[-1.6, -2.4], [-0.6, -5.8], [1.05, -10.2]], 'outside', OUT)
 say(!go(1.1, -11.5), 'the bottom gate is shut'); gate('garden-gate', true); say(go(1.1, -10.2) && go(1.12, -11.6), 'and opens')
+say(go(8, -20) && go(30, -40), 'out across the back field'); say(!go(30, -60) && !go(60, -30), 'as far as the hedges'); go(30, -40); go(8, -20); go(1.12, -11.6)
 // Every door: through it both ways from all sorts of angles when it's open, and never when it's shut
 {
   let tried = 0, through = 0; const worst = []

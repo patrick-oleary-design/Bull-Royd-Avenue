@@ -67,6 +67,8 @@ const floors: { p: P2[]; y: number }[] = []
     }
     ring([at(-half, -back), at(half, -back), at(half, front), at(-half, front)], t.y, t.y + high, t.era)
   }
+  // The edge of the field
+  house.far.edge.slice(1).forEach((b, i) => lines.push({ a: house.far.edge[i], b, y0: house.ground.y, y1: house.ground.y + 1.5 }))
   // The banisters, a shut front gate's worth of thickness each
   const s = house.stairs, turn = s.start - s.straight * s.going, first = house.levels[1].floor, edge = s.x[1] + s.top * s.going
   const well = house.rooms.find((r) => r.id === 'landing')!.void!

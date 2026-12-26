@@ -11,6 +11,7 @@ import { Glass } from './world/Glass'
 import { Computer, ComputerScreen } from './computer/Computer'
 import { HiFi, HiFiPanel } from './music/HiFi'
 import { Pets } from './dog/Pets'
+import { Far } from './world/Far'
 import { House } from './world/House'
 import { MovingThings } from './world/Moving'
 import { Seats } from './world/Seats'
@@ -31,6 +32,7 @@ export function App() {
       >
         <Sky />
         <Times />
+        <Far />
         <Suspense fallback={null}><House /><Doors /><MovingThings /><Clocks /><Seats /><Computer /><HiFi /><Glass /><Pets /></Suspense>
         <InteractionManager />
         <Player />

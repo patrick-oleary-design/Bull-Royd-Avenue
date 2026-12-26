@@ -38,7 +38,7 @@ export interface Level {
 export interface WallRun { from: P2; to: P2; y0: number; y1: number; /** No picture rail here. */ plain?: boolean }
 
 /** What's on a wall: paint, or a finish such as wallpaper. */
-export interface Coat { colour?: string; finish?: string; /** What it was in other eras, by era. */ in?: Record<string, { colour?: string; finish?: string }> }
+export interface Coat { colour?: string; finish?: string; /** What it was in other eras, by era. (`trim` and `rail`: a room's woodwork. Leave them out and it's white.) */ in?: Record<string, { colour?: string; finish?: string; trim?: string; rail?: string }> }
 
 export interface Room extends Partial<Known> {
   id: string
@@ -129,6 +129,7 @@ export interface Thing extends Known {
     | 'settee' | 'spindle-chair' | 'curtain' | 'curtain-pole' | 'chandelier' | 'corner-shelf' | 'lamp' | 'umbrella-plant' | 'hanging-plant' | 'vase-of-lilies' | 'clock' | 'hi-fi' | 'cd-tower' | 'videos'
     | 'bookshelf' | 'candlestick' | 'picket-fence' | 'picket-gate' | 'bush'
     | 'tv-1980s' | 'trestle-table' | 'double-bed' | 'wardrobe-fronts' | 'computer-desk' | 'keyboard-shelf' | 'desk-chair' | 'single-bed' | 'bunk-bed' | 'curtain-rail' | 'coat-hooks'
+    | 'pine-bed' | 'pine-wardrobe' | 'chest-of-drawers' | 'letters'
   layer: Block['layer']
   /** Only there in this era. */
   era?: string
@@ -149,6 +150,8 @@ export interface Thing extends Known {
   size?: [number, number]
   colour?: string
   finish?: string
+  /** Letters: which ones. */
+  text?: string
   /** How many seats, shelves or arms. */
   count?: number
   /** You can't walk through it: half its width, how far it reaches back and forward, and how high. */
@@ -183,9 +186,10 @@ export interface Block extends Known {
 }
 
 export interface Stairs extends Known {
-  /** The carpet, and the wall underneath. */
-  carpet?: string
+  /** What you walk on, the wall underneath, and the posts and rails (white, if it doesn't say). */
+  tread: Coat
   paint?: Coat
+  wood?: Coat
   risers: number
   going: number
   /** The straight flight: from here (its bottom step's edge), going −z, between these x. */
@@ -243,6 +247,14 @@ export interface Home {
   /** Lengths of pipe, gutter and ridge: from, to, how thick, what colour. */
   pipes: { from: [number, number, number]; to: [number, number, number]; size: [number, number]; colour: string; layer: Block['layer'] }[]
   ground: { y: number; patches: { outline: P2[]; tone: Tone; lift: number; finish?: string; era?: string }[] }
+  /** What's beyond the garden: roughly where things are, and nobody else's house in any detail. It's drawn soft and hazy (world/Far.tsx), and doesn't take part in the light. */
+  far: {
+    houses: { at: P2; /** Along the ridge, and front to back. */ size: P2; /** Which way the ridge runs: degrees, 0 is along x. */ yaw: number; plain?: boolean }[]
+    hedges: { from: P2; to: P2; high: number }[]
+    trees: { at: P2; r: number; high: number }[]
+    /** As far as you can walk, with the side by our garden left out: the fence and gate look after that. */
+    edge: P2[]
+  }
   start: { at: P2; yaw: number }
   /** Where each reference photo was taken from, so you can stand there. */
   views: { id: string; name: string; at: [number, number, number]; yaw: number; pitch: number; fov: number }[]

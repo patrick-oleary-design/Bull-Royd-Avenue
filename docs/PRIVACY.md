@@ -24,6 +24,8 @@ A founding principle, set by Patrick on 25 December 2026, for this project and f
 
 - **Other companies' accounts.** The hi-fi signs in to Spotify from the visitor's own browser. The sign-in is kept there and nowhere else, asks only for what it needs to play, and "Disconnect" throws it away.
 
+- **Neighbours.** Their houses are blocks in a haze, on purpose. Aerial pictures are used for rough positions only and aren't kept in the project.
+
 ## Still to work out
 
 - Reading images on the person's own device, so they never leave it

@@ -39,7 +39,8 @@ const CREAM = '#f3e7cb'
 const ORANGE = { colour: '#e0914c', in: { 1996: { colour: CREAM } } }
 /** The two sets of papers: navy in 1996, blue-green by 2000. One for the alcoves, a busier one for the chimney breast. */
 const PLAIN = { finish: 'teal', in: { 1996: { finish: 'lilies' } } }, PATTERNED = { finish: 'lace', in: { 1996: { finish: 'bouquets' } } }
-const BED2 = { blue: '#435cc9', lime: '#bde64a', curtain: '#3a51b4' }
+/** Bedroom 2: royal blue and lime by 2000. In 1996 it was light blue, with the woodwork white. */
+const BED2 = { blue: '#435cc9', lime: '#bde64a', curtain: '#3a51b4', pale: '#a9cdea' }
 
 const rooms: Room[] = [
   // Ground floor
@@ -100,7 +101,7 @@ const rooms: Room[] = [
     coats: [{ from: [ROOM_L, 0], to: [ROOM_L, 3.75], finish: 'ditsy' }],
     outline: rect(ROOM_L, 0, PARTY_UP, 3.75), slopes: [{ side: 'back', line: 0 }] },
   {
-    id: 'bedroom-2', name: 'Bedroom 2', level: 'first', skirting: true, pictureRail: 1.92, paint: { colour: BED2.blue, trim: BED2.lime, rail: BED2.blue }, slopes: [{ side: 'front', line: FRONT }],
+    id: 'bedroom-2', name: 'Bedroom 2', level: 'first', skirting: true, pictureRail: 1.92, paint: { colour: BED2.blue, trim: BED2.lime, rail: BED2.blue, in: { 1996: { colour: BED2.pale } } }, slopes: [{ side: 'front', line: FRONT }],
     outline: [[ROOM_L, 3.87], [PARTY_UP, 3.87], [PARTY_UP, 4.8], [5.56, 4.8], [5.56, 6.08], [PARTY_UP, 6.08], [PARTY_UP, FRONT], [ROOM_L, FRONT]],
   },
   { id: 'bedroom-3', name: 'Bedroom 3', level: 'first', skirting: true, pictureRail: 1.92, paint: { colour: '#efa9bb', above: { colour: '#f6f4ef' } }, outline: rect(0, 4.8, HALL_R, WING), slopes: [{ side: 'left', line: 0 }], sure: 'photo', note: 'The plan draws the front flush upstairs and gives 2.27 m deep. The photos show the gable wing steps forward on both floors, so it is 2.62 m here.' },
@@ -147,14 +148,14 @@ const openings: Opening[] = [
 
   across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', name: 'bathroom door', leaf: up(2), hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
   along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', name: 'toilet door', leaf: up(2), hinge: 0, open: 88 }),
-  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', leaf: up(3), hinge: 1, open: 172 }),
+  along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [2.87, 3.63], [0, DOOR], { sure: 'photo', name: 'Bedroom 1 door', leaf: up(3), hinge: 1, open: 93, note: 'The plan has it a metre further back, opposite the toilet. Patrick marked where it really was: next to Bedroom 2’s.' }),
   along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', leaf: up(3), hinge: 1, open: 92, note: 'Straight out into the room: any further and it would hit the bunk beds.' }),
   across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', name: 'Bedroom 3 door', leaf: up(3), hinge: 1, open: 88 }),
   along('bathroom-window', 'window', 'first', [0, -OUT], [0.74, 1.28], [1.05, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
   along('toilet-window', 'window', 'first', [0, -OUT], [1.75, 2.17], [1.15, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
   along('stair-window', 'window', 'first', [0, -OUT], [2.68, 3.34], [0.16, 1.29], { sure: 'photo', openers: [0], ledge: true, hood: 'dash', note: 'The plan puts this 65 cm nearer the street. In the photos it is right in the corner, over the turn of the stairs.' }),
   across('bedroom-1-window', 'window', 'first', [3.36, 4.94], [0, -OUT], [0.74, 1.95], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true }),
-  across('bedroom-2-window', 'window', 'first', [3.44, 5.04], [FRONT, FRONT + 0.21], [0.65, 1.92], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true, lining: { colour: BED2.lime } }),
+  across('bedroom-2-window', 'window', 'first', [3.44, 5.04], [FRONT, FRONT + 0.21], [0.65, 1.92], { sure: 'photo', uprights: THIRDS, openers: [1], ledge: true, lining: { colour: BED2.lime, in: { 1996: {} } } }),
   across('bedroom-3-window', 'window', 'first', [0.53, 1.57], [WING, WING + OUT], [0.67, 1.87], { sure: 'photo', openers: [0], ledge: true, hood: 'dash', note: 'One big pane in the 2008 street picture. The top opener came later.' }),
 ]
 
@@ -328,16 +329,30 @@ const view = (id: string, name: string) => ({
 
 const bayRun: P2[] = [[3.2318, 7.24], [3.76, 7.6], [4.56, 7.6], [5.0882, 7.24]]
 
+/**
+ * The back field: all the houses in the ring back on to it. Taken roughly off an aerial
+ * picture, turned to line up with the plan. Two hedges near our gate are real ones, with
+ * light on them; everything else is only an impression.
+ */
+const FIELD: P2[] = [[4.9, -11], [7.8, -12.7], [17, -13.6], [26, -13.9], [33.5, -14.3], [42, -14.4], [51, -15.2], [50.9, -22.5], [51.6, -28], [48.6, -40.7], [42.6, -56.4], [31.3, -50.2], [20.5, -44.2], [11, -37.4], [2.5, -31.8], [-1, -24.8], [-1.9, -19.2], [-1.7, -14], [-0.35, -11]]
+blocks.push(...run('field-hedge-right', [[4.95, -11.25], [7.8, -13.05], [17, -13.95]], 0.7, 1.35, 'photo', { finish: 'hedge' }), ...run('field-hedge-left', [[-0.5, -11.1], [-2, -14], [-2.25, -19.3]], 0.6, 1.5, 'photo', { finish: 'hedge' }))
+const far: Home['far'] = {
+  houses: ([[23.4, 3, 13.7, 8.2, 0], [43.2, 3.7, 13.7, 9, -3], [61, -0.5, 14, 13, -143], [71.2, -15.8, 13.5, 9, -99], [70.1, -34.3, 14, 9, -49], [61.7, -52.3, 14.5, 9, -74], [59.4, -70.7, 15, 9, -91], [33.1, -78.5, 14, 11, -118], [18.3, -63.7, 16, 9, -141], [0.9, -54.4, 17, 8.5, -154], [-16.1, -40.3, 16, 9, -119], [-21.7, -21.9, 17, 8, -81]] as const).map(([x, z, w, d, yaw]) => ({ at: [x, z], size: [w, d], yaw })),
+  hedges: FIELD.slice(2, 16).map((from, i): Home['far']['hedges'][number] => ({ from, to: FIELD[i + 3], high: [1.5, 1.9, 1.4, 1.7][i % 4] })),
+  trees: [[14, -31.5, 3.4, 7], [16.5, -40.5, 2.2, 4.6], [30, -52.5, 2.6, 5], [43.5, -59, 3, 6.5], [51.5, -45, 2.8, 5.5], [53.5, -33, 2.4, 5], [54, -18.5, 2, 4], [38, -12.4, 1.8, 3.6], [27.5, -12, 2.4, 4.4], [19, -11, 2.7, 5.2], [-5.5, -27, 2.8, 5.6], [4.5, -36.5, 2, 4]].map(([x, z, r, high]) => ({ at: [x, z], r, high })),
+  edge: FIELD,
+}
+
 const BLACK = '#33322f', RIDGE = '#8d6353'
-const far = 2 * X
+const other = 2 * X
 const pipes: Home['pipes'] = [
   // Gutters along the eaves
-  ...([[[L - 0.05, 4.8, B], [L - 0.05, 4.8, WF - 0.1]], [[L, 4.8, B - 0.05], [far - L, 4.8, B - 0.05]], [[wingR, 4.8, Fr + 0.05], [far - wingR, 4.8, Fr + 0.05]]] as [[number, number, number], [number, number, number]][]).map(([from, to]) => ({ from, to, size: [0.11, 0.08] as [number, number], colour: BLACK, layer: 'roof' as const })),
+  ...([[[L - 0.05, 4.8, B], [L - 0.05, 4.8, WF - 0.1]], [[L, 4.8, B - 0.05], [other - L, 4.8, B - 0.05]], [[wingR, 4.8, Fr + 0.05], [other - wingR, 4.8, Fr + 0.05]]] as [[number, number, number], [number, number, number]][]).map(([from, to]) => ({ from, to, size: [0.11, 0.08] as [number, number], colour: BLACK, layer: 'roof' as const })),
   // Downpipes: by the stair window with its vent through the roof, the back corner, and the line between the two houses
   { from: [-0.29, LAND, 2.44], to: [-0.29, 4.75, 2.44], size: [0.1, 0.1], colour: BLACK, layer: 'out' }, { from: [-0.29, 5.0, 2.44], to: [-0.29, 5.75, 2.44], size: [0.09, 0.09], colour: BLACK, layer: 'roof' },
   { from: [0.3, LAND, -0.28], to: [0.3, 4.75, -0.28], size: [0.07, 0.07], colour: BLACK, layer: 'out' }, { from: [6.2, LAND, 7.29], to: [6.2, 4.75, 7.29], size: [0.07, 0.07], colour: BLACK, layer: 'out' },
   // Ridge and hip tiles
-  ...([[[hipX, ridge, ridgeZ], [far - hipX, ridge, ridgeZ]], [[L, EAVE, B], [hipX, ridge, ridgeZ]], [[wingX, y(wingX - L), valley], [hipX, ridge, ridgeZ]], [[far - L, EAVE, B], [far - hipX, ridge, ridgeZ]], [[far - wingX, y(wingX - L), valley], [far - hipX, ridge, ridgeZ]], [[wingX, y(wingX - L), WF], [wingX, y(wingX - L), valley]], [[far - wingX, y(wingX - L), WF], [far - wingX, y(wingX - L), valley]]] as [[number, number, number], [number, number, number]][]).map(([from, to]) => ({ from, to, size: [0.17, 0.07] as [number, number], colour: RIDGE, layer: 'roof' as const })),
+  ...([[[hipX, ridge, ridgeZ], [other - hipX, ridge, ridgeZ]], [[L, EAVE, B], [hipX, ridge, ridgeZ]], [[wingX, y(wingX - L), valley], [hipX, ridge, ridgeZ]], [[other - L, EAVE, B], [other - hipX, ridge, ridgeZ]], [[other - wingX, y(wingX - L), valley], [other - hipX, ridge, ridgeZ]], [[wingX, y(wingX - L), WF], [wingX, y(wingX - L), valley]], [[other - wingX, y(wingX - L), WF], [other - wingX, y(wingX - L), valley]]] as [[number, number, number], [number, number, number]][]).map(([from, to]) => ({ from, to, size: [0.17, 0.07] as [number, number], colour: RIDGE, layer: 'roof' as const })),
   // The ends of the rafters, showing under the eaves
   ...Array.from({ length: 18 }, (_, i) => ({ from: [L + 0.02, 4.72, B + 0.35 + i * 0.44] as [number, number, number], to: [-OUT, 4.92, B + 0.35 + i * 0.44] as [number, number, number], size: [0.05, 0.1] as [number, number], colour: '#6b645a', layer: 'roof' as const })),
   ...Array.from({ length: 14 }, (_, i) => ({ from: [L + 0.45 + i * 0.44, 4.72, B + 0.02] as [number, number, number], to: [L + 0.45 + i * 0.44, 4.92, -OUT] as [number, number, number], size: [0.05, 0.1] as [number, number], colour: '#6b645a', layer: 'roof' as const })),
@@ -375,7 +390,7 @@ export const house: Home = {
   rooms,
   openings,
   blocks,
-  stairs: { carpet: 'pile', paint: ORANGE, risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
+  stairs: { tread: { finish: 'pine', in: { 1996: { finish: 'pile' } } }, wood: { finish: 'pine', in: { 1996: {} } }, paint: ORANGE, risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
   lamps,
   things: [
     ...pendants,
@@ -410,7 +425,7 @@ export const house: Home = {
     // --- dining room
     { id: 'panel', kind: 'framed', layer: 'ground', at: [5.61, 1.875], y: 1.08, yaw: -90, era: '2000', size: [1.42, 1.16], colour: '#eadfc6', finish: 'lace', sure: 'photo' },
     { id: 'panel-navy', kind: 'framed', layer: 'ground', at: [5.61, 1.875], y: 1.08, yaw: -90, era: '1996', size: [1.42, 1.16], colour: '#eadfc6', finish: 'bouquets', sure: 'photo' },
-    { id: 'back-sofa', kind: 'settee', layer: 'ground', at: [4.12, 2.76], y: 0, yaw: 0, count: 3, finish: 'throw', colour: '#2f7455', sure: 'photo', solid: [1.06, 0.41, 0.43, 0.62] },
+    { id: 'back-sofa', kind: 'settee', layer: 'ground', at: [4.12, 2.76], y: 0, yaw: 0, count: 2, colour: '#2f7455', sure: 'photo', solid: [0.775, 0.41, 0.43, 0.62] },
     { id: 'table', kind: 'trestle-table', layer: 'ground', at: [3.13, 1.0], y: 0, yaw: 0, size: [0.78, 1.34], sure: 'photo', solid: [0.39, 0.67, 0.67, 0.75] },
     // Two a side, pushed in. The hatch is behind the first pair
     ...([[2.62, 0.68, 91], [2.61, 1.3, 88], [3.65, 0.69, -88], [3.66, 1.31, -93]] as const).map(([x, z, yaw], i): Thing => ({ id: `dining-chair-${i + 1}`, kind: 'spindle-chair', layer: 'ground', at: [x, z], y: 0, yaw, sure: 'photo', solid: [0.21, 0.2, 0.2, 0.45] })),
@@ -441,15 +456,26 @@ export const house: Home = {
     ...([[2.0, 0.85, 0.75], [2.62, 0.7, 0.95], [3.2, 0.9, 0.8], [3.88, 0.95, 1.0], [4.45, 0.6, 0.7]] as const).map(([x, w, h], i): Thing => ({ id: `bush-${i + 1}`, kind: 'bush', layer: 'out', at: [x, -10.3 + (i % 2) * 0.08], y: LAND, yaw: i * 70, size: [w, h], sure: 'photo', solid: [w * 0.36, w * 0.32, w * 0.32, h] })),
     // --- Bedroom 2: a wardrobe built into the back alcove; a bed in each alcove, then bunks behind the door
     ...([['1996', '#efece4'], ['2000', BED2.lime]] as const).map(([era, colour]): Thing => ({ id: `alcove-wardrobe-${era}`, kind: 'wardrobe-fronts', layer: 'first', era, at: [5.575, 4.335], y: F0, yaw: -90, size: [0.93, 2.55], count: 1, colour, sure: 'photo', solid: [0.465, 0.48, 0.02, 2.3] })),
-    { id: 'bed-by-wardrobe', kind: 'single-bed', layer: 'first', era: '1996', at: [5.51, 4.335], y: F0, yaw: -90, size: [0.88, 1.9], colour: '#a63a3a', sure: 'photo', solid: [0.44, 0, 1.9, 0.6] },
-    { id: 'bed-by-window', kind: 'single-bed', layer: 'first', era: '1996', at: [6.04, 6.52], y: F0, yaw: -90, size: [0.84, 1.9], colour: '#35609e', sure: 'photo', solid: [0.42, 0, 1.9, 0.6] },
-    { id: 'bunk-beds', kind: 'bunk-bed', layer: 'first', era: '2000', at: [ROOM_L + 0.005, 5.965], y: F0, yaw: 90, size: [1.98, 0.92], colour: '#33488f', sure: 'photo', note: 'Black metal, against the wall with the door. What were the covers like?', solid: [0.99, 0, 0.98, 1.7] },
+    { id: 'bed-by-wardrobe', kind: 'single-bed', layer: 'first', era: '1996', at: [5.51, 4.335], y: F0, yaw: -90, size: [0.88, 1.9], finish: 'quilt', sure: 'photo', solid: [0.44, 0, 1.9, 0.6] },
+    { id: 'bed-by-window', kind: 'single-bed', layer: 'first', era: '1996', at: [6.04, 6.52], y: F0, yaw: -90, size: [0.84, 1.9], finish: 'quilt', sure: 'photo', solid: [0.42, 0, 1.9, 0.6] },
+    { id: 'bunk-beds', kind: 'bunk-bed', layer: 'first', era: '2000', at: [ROOM_L + 0.005, 5.965], y: F0, yaw: 90, size: [1.98, 0.92], colour: '#f1f0ec', sure: 'photo', note: 'Black metal, against the wall with the door. Plain white covers.', solid: [0.99, 0, 0.98, 1.7] },
     { id: 'bedroom-2-rail', kind: 'curtain-rail', layer: 'first', at: [4.24, FRONT], y: F0 + 2.05, yaw: 180, size: [2.0, 0.1], sure: 'photo' },
     ...([[3.45, -1], [5.03, 1]] as const).map(([x, draw], i): Thing => ({ id: `bedroom-2-curtain-${i ? 'right' : 'left'}`, kind: 'curtain', layer: 'first', at: [x, FRONT - 0.105], y: F0 + 2.035, yaw: 180, size: [0.36, 1.42], draw, colour: BED2.curtain, sure: 'photo', moves: { name: 'bedroom-2-curtains', use: ['Draw the curtains', 'Open the curtains'], to: { size: [1.0, 1.42] }, night: true, seconds: 2.2 } })),
-    { id: 'bedroom-2-radiator', kind: 'radiator', layer: 'first', at: [4.18, FRONT], y: F0, yaw: 180, size: [1.4, 0.46], colour: BED2.lime, sure: 'photo' },
+    ...([['1996', undefined], ['2000', BED2.lime]] as const).map(([era, colour]): Thing => ({ id: `bedroom-2-radiator-${era}`, kind: 'radiator', layer: 'first', era, at: [4.18, FRONT], y: F0, yaw: 180, size: [1.4, 0.46], colour, sure: 'photo' })),
+    // The alphabet, sitting on the picture rail: A to M from the door to the wardrobe, N to T on the chimney breast, U to Z up to the curtain
+    { id: 'letters-a', kind: 'letters', layer: 'first', at: [3.98, 3.87], y: F0 + 1.97, yaw: 0, size: [0.225, 0.281], text: 'ABCDEFGHIJKLM', finish: 'alphabet', sure: 'photo', note: 'Drawn new. The real cards were like this, but not these.' },
+    { id: 'letters-n', kind: 'letters', layer: 'first', at: [5.56, 5.44], y: F0 + 1.97, yaw: -90, size: [0.18, 0.225], text: 'NOPQRST', finish: 'alphabet', sure: 'photo' },
+    { id: 'letters-u', kind: 'letters', layer: 'first', at: [5.64, FRONT], y: F0 + 1.97, yaw: 180, size: [0.138, 0.1725], text: 'UVWXYZ', finish: 'alphabet', sure: 'photo' },
+    // --- Bedroom 3: all pine
+    { id: 'bedroom-3-bed', kind: 'pine-bed', layer: 'first', at: [0.5, 4.815], y: F0, yaw: 0, size: [0.96, 1.98], sure: 'photo', solid: [0.48, 0, 1.98, 0.6] },
+    { id: 'bedroom-3-wardrobe', kind: 'pine-wardrobe', layer: 'first', at: [HALL_R - 0.005, 6.93], y: F0, yaw: -90, size: [0.9, 1.84], sure: 'photo', solid: [0.46, 0, 0.57, 1.84] },
+    { id: 'bedroom-3-chest', kind: 'chest-of-drawers', layer: 'first', at: [HALL_R - 0.02, 6.03], y: F0, yaw: -90, size: [0.84, 0.76], count: 3, sure: 'photo', solid: [0.44, 0, 0.45, 0.76] },
   ],
   finishes: {
     dash: { file: 'pebbledash.webp', size: [1.2, 1.2], average: '#9a9084' },
+    alphabet: { file: 'alphabet.webp', size: [1, 1], average: '#ddd1c3', fit: true },
+    quilt: { file: 'quilt.webp', size: [1, 1], average: '#b1a6a1', fit: true },
+    concrete: { file: 'concrete.webp', size: [2.3, 2.3], average: '#908d83' },
     walling: { file: 'walling.webp', size: [1.32, 0.88], average: '#8b7e6a' },
     dressing: { file: 'dressing.webp', size: [0.9, 0.9], average: '#9e937a' },
     flag: { file: 'drive.webp', size: [1.1, 1.1], average: '#868179' },
@@ -488,7 +514,6 @@ export const house: Home = {
     tapestry: { file: 'tapestry.webp', size: [0.48, 0.48], average: '#615c4f' },
     ruched: { file: 'ruched.webp', size: [0.6, 0.6], average: '#969a90' },
     fringe: { file: 'fringe.webp', size: [0.5, 0.5], average: '#b9b19a' },
-    throw: { file: 'throw.webp', size: [0.9, 0.9], average: '#1d2232' },
     books: { file: 'books.webp', size: [1, 1], average: '#54443c', fit: true },
     cds: { file: 'cds.webp', size: [1, 1], average: '#584e4a', fit: true },
     videos: { file: 'videos.webp', size: [1, 1], average: '#604f41', fit: true },
@@ -532,10 +557,10 @@ export const house: Home = {
     patches: [
       { outline: rect(-60, -60, 70, 80), tone: 'grass', lift: 0, finish: 'lawn' },
       { outline: [[-4.5, 8], [-1.45, 8], [-1.45, 12.6], [-0.9, 13.3], [-5.4, 13.3]], tone: 'paving', lift: 0.012, finish: 'drive' },
-      { outline: [[-1.65, -1.2], [-OUT, -1.2], [-OUT, 7.64], [0.8, 7.64], [0.8, 8.35], [-1.45, 8.35], [-1.65, 8.35]], tone: 'paving', lift: 0.016, finish: 'flag' },
-      // 1996: a concrete path. 2000: gravel, and a patio from the back wall to the fence, round the side as far as the garage doors
-      { outline: path([-3.4, 0]), tone: 'paving', lift: 0.012, finish: 'flag', era: '1996' },
-      { outline: [[-2.28, 0], [-1.65, 0], [-1.65, -1.2], [-1.771, -1.2]], tone: 'paving', lift: 0.013, finish: 'flag', era: '1996' },
+      { outline: [[-1.65, -1.2], [-OUT, -1.2], [-OUT, 7.64], [0.8, 7.64], [0.8, 8.35], [-1.45, 8.35], [-1.65, 8.35]], tone: 'paving', lift: 0.016, finish: 'concrete' },
+      // 1996: the path is the same old cracked concrete as the yard between the garage and the garden. 2000: gravel, and a patio from the back wall to the fence, round the side as far as the garage doors
+      { outline: path([-3.4, 0]), tone: 'paving', lift: 0.012, finish: 'concrete', era: '1996' },
+      { outline: [[-4, 2.95], [-1.65, 2.95], [-1.65, -1.2], [-1.771, -1.2], [-2.28, 0], [-3.28, 0]], tone: 'paving', lift: 0.013, finish: 'concrete', era: '1996' },
       { outline: path([-2.212, -2.8]), tone: 'paving', lift: 0.012, finish: 'gravel', era: '2000' },
       { outline: [[-1.65, 8], [-OUT, 8], [-OUT, -OUT], [6.28, -OUT], [5.64, -2.8], [-2.09, -2.8], [-3.28, 0], [-4.0, 2.95], [-1.65, 2.95]], tone: 'paving', lift: 0.024, finish: 'patio', era: '2000' },
       // Pavement, a strip of grass, the kerb, the road
@@ -544,6 +569,7 @@ export const house: Home = {
       { outline: rect(-60, 16.4, 70, 22.4), tone: 'road', lift: 0.008, finish: 'tarmac' },
     ],
   },
+  far,
   start: { at: [-1.7, 14.3], yaw: -17 },
   views: [
     view('front', 'Front of house'), view('hall', 'Hall'), view('kitchen', 'Kitchen'), view('dining', 'Living room, back'), view('through', 'Back to front'),

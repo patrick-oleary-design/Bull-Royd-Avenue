@@ -24,6 +24,8 @@ Patrick's childhood home, rebuilt as a first-person walk in the browser. He'll a
 - Eras: the house is written once. A thing or a lamp that was only there in one says `era`; a wall says what else it wore with `in`. The last era in `house.eras` is the one everything else is a patch on.
 - Things that slide (curtains, the keyboard shelf) have `moves`: how they'd be when moved. They must be made of the same pieces both ways.
 - What takes over the screen (the computer, the hi-fi) is `at` in the store. The hi-fi has to keep Spotify's rules: see the top of `src/music/spotify.ts`.
+- What's beyond the garden is `house.far`: rough blocks, drawn soft by `src/world/Far.tsx`. It isn't lit by the baker, so it can change freely. Never make a neighbour's house recognisable.
+- A picture that has to follow cloth, or is one card from a sheet, is a finish with `fit` and a facet with `print`.
 - Kelly is in `src/dog`; what's particular to her is `house.pets`. After changing walls, floors or furniture: `npm run test:dog`.
 - Light is baked: `npm run bake -- changed` after any change to the geometry, a colour, or a finish's average colour (`npm run bake` does all of it; stopped halfway, either carries on where it left off). `tools/bake/last.mjs` is the house as it was last lit: it's written by the baker, don't edit it. If you forget, the page notices and falls back to flat light.
 - Before saying it works: `npm run build`, `npm run test:walk`, and look at it (`tools/look.mjs`).

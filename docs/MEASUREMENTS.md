@@ -89,6 +89,17 @@ Worked out from those: the dining room door has to open right back against the w
 - **Coat cupboard:** hooks on both side walls, with coats
 - **A framed print** on the hall wall between the dining room and porch doors
 
+### That evening
+
+- **Bedroom 1's door** was next to Bedroom 2's, about a metre nearer the street than the plan has it. **The floor plan is wrong here.** He drew it on a screenshot; measured off the picture rail and door frames in the same screenshot it comes to 2.87–3.63 m
+- **Stairs:** bare pine by 2000. (Taken to mean the steps as well as the posts and rails.) Carpeted and white in 1996 is from before
+- **Dining room sofa:** a two-seater, like the others. The navy throw is gone
+- **Bedroom 2 in 1996:** light blue, with white skirting, radiator and wardrobe. A to Z patchwork bedcovers. In 2000 the covers were plain white
+- **The alphabet**, both years, just above the picture rail: A to M from the door to the wardrobe, N to T on the chimney breast, U to Z from the corner to the curtain
+- **Bedroom 3:** a pine single bed with white bedding in the corner by the landing, a pine wardrobe in the corner by the window, and a wide pine chest with three drawers between it and the door
+- **Outside in 1996:** old concrete, a little cracked, for the path and the whole area between the garage and the garden
+- **Beyond the bottom fence:** a back field, with all the houses backing on to it in a ring. Shape and houses taken roughly from an aerial picture
+
 ## Still to ask
 
 1. Skirting board colours, room by room (he's going to send them)
@@ -97,8 +108,8 @@ Worked out from those: the dining room door has to open right back against the w
 4. Kelly: how big, what sort of ears and coat, where was she white? Was she there in 1996 as well as 2000?
 5. What stood in the alcove by the back window before the computer? What colour was the computer chair?
 6. Bedroom 1's curtains and wardrobes: what were they like?
-   Bedroom 2: were the walls blue and lime in 1996 as well? What were the bedcovers like?
-   What was beyond the bottom fence? What was the path made of in 1996?
+   Bedroom 3: was it pink in both years, with the same furniture?
+   The stairs: was there a strip of carpet up the middle in 2000?
 7. The lights in the other rooms: what were the shades like?
 8. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
 9. The kitchen, bathroom, toilet and porch: colours, floors

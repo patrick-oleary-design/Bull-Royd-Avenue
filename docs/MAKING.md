@@ -222,6 +222,16 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 7. **Browsers disagree about the last digit.** The check that the light fits the house failed between two browsers over a rounding difference in a sine. Anything compared exactly has to be rounded first.
 8. **Long jobs get interrupted.** The computer doing the light restarted partway and everything was lost, and nobody noticed for half an hour because the log just sat there. Now each piece is kept as it's finished, it carries on where it stopped, and it says how long each one took. The product needs all three.
 
+## Stage 8: the first answers back, and what's over the fence (26 December 2026)
+
+**What went in:** four answers, five more memories, and screenshots drawn on. One link to an aerial picture.
+
+1. **The floor plan was wrong, and only someone who lived there could say so.** An estate agent's plan had a bedroom door a metre out. Nothing in the photos we had contradicted it. A product should treat a plan as a strong guess and ask people to walk through and object.
+2. **Placing a mark drawn on a screenshot is arithmetic.** The skirting and door frames either side are known, so the marks can be read off between them. The app could do this the moment the pen lifts.
+3. **What's outside can be an impression.** Neighbours' houses are drawn as plain blocks, out of focus, in mist. It takes a minute to lay out from an aerial picture, it isn't a likeness of anybody else's home, and it feels more like remembering than detail would. This should be the default for everything beyond the property.
+4. **Bedcovers and posters need a picture that follows the thing.** Everything until now was a repeating material. A pattern now can be laid on cloth, or cut from a sheet of cards.
+5. **Things a child looked at every night matter more than their size.** An alphabet along the wall and a patchwork cover say more about the room than the furniture does. Worth asking for by name: what could you see from bed?
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.
