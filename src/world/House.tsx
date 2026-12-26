@@ -36,8 +36,9 @@ function geometry(layer: Layer, finish?: string, year?: string) {
     g.setAttribute('own', new BufferAttribute(own, 3)); g.setAttribute('dark', new BufferAttribute(dark, 1))
   }
   // With no light picture to go by, shade by which way things face
-  const plain = (f: Face) => { const k = new Color(f.colour ?? TONES[f.tone]).multiplyScalar(0.72 + 0.22 * f.n[1] + 0.1 * f.n[2] - 0.05 * f.n[0]); return `#${k.getHexString()}` }
-  const tone = paint((f) => (lightMatches ? f.colour ?? TONES[f.tone] : plain(f)))
+  const colour = (f: Face) => (year ? madeOf(f, year)!.colour : f.colour) ?? TONES[f.tone]
+  const plain = (f: Face) => { const k = new Color(colour(f)).multiplyScalar(0.72 + 0.22 * f.n[1] + 0.1 * f.n[2] - 0.05 * f.n[0]); return `#${k.getHexString()}` }
+  const tone = paint((f) => (lightMatches ? colour(f) : plain(f)))
   const sure = paint((f) => (f.layer === 'out' ? TONES[f.tone] : SURE_COLOUR[f.sure]))
   g.setAttribute('color', tone)
   return { g, tone, sure }

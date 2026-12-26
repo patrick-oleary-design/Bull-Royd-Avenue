@@ -1,6 +1,6 @@
 import type { P2 } from '../home/types'
-import { floorAt, lines } from '../player/walk'
-import { doors, type Door } from '../world/hinges'
+import { floorAt, gates, lines } from '../player/walk'
+import { doors } from '../world/hinges'
 
 /**
  * Everywhere a dog could get to, and how to get from one place to another.
@@ -13,7 +13,7 @@ const GAP = 0.1, WIDE = 0.145
 const MOST = { x0: -4, x1: 6.2, z0: -10.6, z1: 13 }
 const across = Math.round((MOST.x1 - MOST.x0) / GAP), down = Math.round((MOST.z1 - MOST.z0) / GAP)
 
-export interface Spot { x: number; y: number; z: number; /** How much room there is round it (up to half a metre). */ room: number; /** The door it's in the way of. */ door?: Door; /** What's in the way there in only one era. */ not?: string; next: number[] }
+export interface Spot { x: number; y: number; z: number; /** How much room there is round it (up to half a metre). */ room: number; /** The door or gate it's in the way of. */ door?: { readonly at: number }; /** The eras there's something in the way there. */ not?: string[]; next: number[] }
 export const spots: Spot[] = []
 const known = new Map<number, number>()
 const upstairs = (y: number) => (y > 1.9 ? 1 : 0)
@@ -30,18 +30,19 @@ function gather() {
     for (const s of seen) { if (!patch.has(s)) patch.set(s, []); patch.get(s)!.push(l) }
   }
 }
-const shut = doors.map((d) => ({ d, a: d.hinge, b: [d.hinge[0] + d.along[0] * d.width, d.hinge[1] + d.along[1] * d.width] as P2 }))
+/** Everything that opens and shuts: where it is when it's shut. */
+export const shut = [...doors.map((d) => ({ d: d as { readonly at: number }, a: d.hinge, b: [d.hinge[0] + d.along[0] * d.width, d.hinge[1] + d.along[1] * d.width] as P2, y: d.y[0] })), ...gates.map((g) => ({ d: g as { readonly at: number }, a: g.a, b: g.b, y: g.y }))]
 
 function look(x: number, z: number, y: number): Omit<Spot, 'next'> | null {
-  let room = 0.5, not: string | undefined
+  let room = 0.5, not: string[] | undefined
   for (const l of patch.get(`${Math.floor(x / PATCH)},${Math.floor(z / PATCH)}`) ?? []) {
-    if (l.y1 < y + 0.26 || l.y0 > y + 0.6) continue
+    if (l.gone || l.y1 < y + 0.26 || l.y0 > y + 0.6) continue
     const d = toLine(x, z, l.a, l.b)
-    if (l.era) { if (d < WIDE + 0.05) not = l.era; continue }
+    if (l.era) { if (d < WIDE + 0.05 && !not?.includes(l.era)) not = [...(not ?? []), l.era]; continue }
     if (d < WIDE) return null
     room = Math.min(room, d)
   }
-  const s = shut.find((q) => Math.abs(q.d.y[0] - y) < 0.45 && toLine(x, z, q.a, q.b) < 0.17)
+  const s = shut.find((q) => Math.abs(q.y - y) < 0.45 && toLine(x, z, q.a, q.b) < 0.17)
   return { x, y, z, room, door: s?.d, not }
 }
 
@@ -68,7 +69,7 @@ export function* findWays(from: { x: number; z: number; y: number }): Generator<
 }
 
 /** Could she be there now? */
-export const free = (s: Spot, era: string) => (!s.door || s.door.at > 0.9) && s.not !== era
+export const free = (s: Spot, era: string) => (!s.door || s.door.at > 0.9) && !s.not?.includes(era)
 export function nearestSpot(x: number, z: number, y: number, far = 0.6): number {
   const i = Math.round((x - MOST.x0) / GAP), j = Math.round((z - MOST.z0) / GAP), R = Math.ceil(far / GAP); let best = -1, least = far
   for (let di = -R; di <= R; di++) for (let dj = -R; dj <= R; dj++) for (const up of [0, 1]) { const n = known.get(key(i + di, j + dj, up)); if (n === undefined || n < 0) continue; const s = spots[n], d = Math.hypot(s.x - x, s.z - z) + Math.abs(s.y - y); if (d < least) { least = d; best = n } }
@@ -76,7 +77,7 @@ export function nearestSpot(x: number, z: number, y: number, far = 0.6): number 
 }
 
 const around = (x: number, z: number) => patch.get(`${Math.floor(x / PATCH)},${Math.floor(z / PATCH)}`) ?? []
-const inHerWay = (l: (typeof lines)[number], y: number, era: string) => l.y1 >= y + 0.26 && l.y0 <= y + 0.6 && (!l.era || l.era === era)
+const inHerWay = (l: (typeof lines)[number], y: number, era: string) => l.y1 >= y + 0.26 && l.y0 <= y + 0.6 && (!l.era || l.era === era) && !l.gone?.()
 /** Keeps a point of her this far off the walls and furniture. */
 export function keepOff(p: { x: number; z: number }, y: number, far: number, era: string) {
   for (let pass = 0; pass < 3; pass++) for (const l of around(p.x, p.z)) {

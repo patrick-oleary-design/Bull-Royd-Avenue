@@ -2,7 +2,7 @@ import type { Mover } from '../home/build'
 import { model } from './model'
 
 /** Curtains, the shelf with the keyboard on it: things that slide from one place to another. Plain values, like the doors. */
-export interface Moving { name: string; use: [string, string]; night: boolean; seconds: number; parts: Mover[]; wants: 0 | 1; at: number; now: number }
+export interface Moving { name: string; use?: [string, string]; night: boolean; seconds: number; parts: Mover[]; wants: 0 | 1; at: number; now: number }
 export const moving: Moving[] = []
 for (const m of model.movers) {
   const with_ = moving.find((q) => q.name === m.name)

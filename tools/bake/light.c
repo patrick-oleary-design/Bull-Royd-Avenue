@@ -80,11 +80,12 @@ static void *work(void *arg) { (void)arg;
   for (;;) { pthread_mutex_lock(&lock); int from = nextRow; nextRow += 512; pthread_mutex_unlock(&lock); if (from >= nx) return 0;
     for (int i = from; i < nx && i < from + 512; i++) { Tex *x = &X[i]; uint64_t s = 88172645463325252ull ^ ((uint64_t)(i + 1) * 0x9E3779B97F4A7C15ull) ^ ((uint64_t)pass << 40); for (int k = 0; k < 4; k++) rnd(&s);
       if (x->n.x > 15) continue; /* not there this time */
-      int bounce = x->n.x < 5; V n = x->n; if (!bounce) n.x -= 10; /* bake.mjs adds 10 where the bounced light can be filled in from the neighbours */
+      int rough = x->n.y > 5; /* only here for what bounces off it: nobody's going to keep it */
+      int bounce = x->n.x < 5; V n = x->n; if (rough) n.y -= 10; if (!bounce) n.x -= 10; /* bake.mjs adds 10 where the bounced light can be filled in from the neighbours */
       V o = add(x->p, mul(n, .0012f)); int at = where[i];
       if (pass == -3) { V sum = v(0, 0, 0); /* each lamp, a soft-edged ball of light */
         for (int j = 0; j < bulbs; j++) { Lamp *b = &bulb[j]; V to = sub(b->p, o); float d2 = dot(to, to), d = sqrtf(d2), c = dot(n, to) / d; if (c <= 0) continue; if (dot(b->n, b->n) > .5f) { c *= fmaxf(0, -dot(b->n, to) / d); }
-          float k = c / fmaxf(d2, .01f); if (k * fmaxf(b->col.x, fmaxf(b->col.y, b->col.z)) < 3e-4f) continue; int m = 20, seen = 0; float jx = rnd(&s), jy = rnd(&s);
+          float k = c / fmaxf(d2, .01f); if (k * fmaxf(b->col.x, fmaxf(b->col.y, b->col.z)) < 3e-4f) continue; int m = rough ? 6 : 20, seen = 0; float jx = rnd(&s), jy = rnd(&s);
           for (int q = 0; q < m; q++) { float z = 1 - 2 * (q + .5f) / m, a = 6.2831853f * fmodf(q * .61803399f + jx, 1), r = sqrtf(1 - z * z), R = b->r * cbrtf(fmodf(q * .7548777f + jy, 1)); V t = sub(add(b->p, v(cosf(a) * r * R, z * R, sinf(a) * r * R)), o); float f = .999f; if (trace(o, t, &f, 1) < 0) seen++; }
           sum = add(sum, mul(b->col, k * seen / m)); }
         L[at] = sum; continue; }
@@ -92,13 +93,14 @@ static void *work(void *arg) { (void)arg;
         if (pass == -2) { float all = 0; /* nine looks at the sun, a little wider than the texel */
           for (int k = 0; k < 9; k++) { V p = add(o, add(mul(x->du, (k % 3 - 1) * 1.2f), mul(x->dv, (k / 3 - 1) * 1.2f))); all += lit(p, n, &s); }
           direct[at] = all / 9; continue; }
+        if (rough) continue;
         /* near the edge of a shadow, look again, properly: the eye is very good at edges */
         int px = at % W, py = at / W, edge = 0; for (int dy = -3; dy <= 3 && !edge; dy++) for (int dx = -3; dx <= 3; dx++) { int u = px + dx, w = py + dy; if (u < 0 || w < 0 || u >= W || w >= H || chart[w * W + u] != chart[at] || !real[w * W + u]) continue; float q = first[w * W + u] / c; if (q > .002f && q < .998f) { edge = 1; break; } if (fabsf(first[w * W + u] - first[at]) > c * .01f) { edge = 1; break; } }
         if (!edge) continue; float all = 0; int m = spp < 40 ? 40 : 220; float jx = rnd(&s), jy = rnd(&s);
         for (int k = 0; k < m; k++) { float a = fmodf(jx + k * .7548776662f, 1) + rnd(&s) * .02f, b = fmodf(jy + k * .5698402910f, 1) + rnd(&s) * .02f; V p = add(o, add(mul(x->du, (a - .5f) * 2.2f), mul(x->dv, (b - .5f) * 2.2f))); all += lit(p, n, &s); }
         direct[at] = all / m; continue; }
-      if (!bounce) continue;
-      int rays = pass == passes - 1 ? spp : spp / 4 > 48 ? spp / 4 : spp < 48 ? spp : 48, back = 0; V sum = v(0, 0, 0); float jx = rnd(&s), jy = rnd(&s);
+      if (!bounce || (rough && pass == passes - 1)) continue;
+      int rays = rough ? 14 : pass == passes - 1 ? spp : spp / 4 > 48 ? spp / 4 : spp < 48 ? spp : 48, back = 0; V sum = v(0, 0, 0); float jx = rnd(&s), jy = rnd(&s);
       for (int k = 0; k < rays; k++) { V d = around(n, 6.2831853f * fmodf(k * .61803399f + jy, 1), sqrtf(fmodf((k + .5f) / rays + jx, 1))); float f = 1e9; int q = trace(o, d, &f, 0);
         if (q < 0) { sum = add(sum, sky(d)); continue; } Tri *t = &T[q]; if (dot(t->n, d) > 0) { back++; continue; }
         int px = (int)(t->uv[0] * (1 - hu - hv) + t->uv[2] * hu + t->uv[4] * hv), py = (int)(t->uv[1] * (1 - hu - hv) + t->uv[3] * hu + t->uv[5] * hv);

@@ -81,6 +81,14 @@ Measured from the two living room photos, the same way as the heights: each corn
 
 Worked out from those: the dining room door has to open right back against the wall, or it would block the way past the sofa. The dining room's 1996 alcoves have the same navy paper as the living room's, as the blue-green ones matched.
 
+### Later the same day
+
+- **Bedroom 2:** a wardrobe built into the back alcove, white in 1996 and lime green in 2000. In 1996 a single bed in each alcove, one in front of the wardrobe, one by the window. In 2000 black metal bunk beds on the wall with the door instead. A blue curtain on a rail across the top of the window in both. The lime was yellower and lighter than first made, the blue lighter and warmer. (The door only opens straight out: any further and it would hit the bunks.)
+- **Hall:** cream in 1996
+- **Garden:** a high fence only on next door's side, and only by 2000: in 1996 that was the same low, dark picket fence as the bottom. Along the bottom, picket fence with bushes in front and a gate at its left end. A path three feet wide down the left to the gate, gravel in 2000. Lawn right up to the house in 1996; in 2000 a patio from the back wall, to the fence and round the side as far as the garage doors (2.6 m deep, from his drawing). A gate between the garage and the house. Never any garden table or chairs
+- **Coat cupboard:** hooks on both side walls, with coats
+- **A framed print** on the hall wall between the dining room and porch doors
+
 ## Still to ask
 
 1. Skirting board colours, room by room (he's going to send them)
@@ -88,7 +96,9 @@ Worked out from those: the dining room door has to open right back against the w
 3. Did the hatch have doors?
 4. Kelly: how big, what sort of ears and coat, where was she white? Was she there in 1996 as well as 2000?
 5. What stood in the alcove by the back window before the computer? What colour was the computer chair?
-6. Bedroom curtains, and the wardrobes: what were they like?
+6. Bedroom 1's curtains and wardrobes: what were they like?
+   Bedroom 2: were the walls blue and lime in 1996 as well? What were the bedcovers like?
+   What was beyond the bottom fence? What was the path made of in 1996?
 7. The lights in the other rooms: what were the shades like?
 8. The side door has two low steps, from a dark corner of the 2008 street picture. Right?
 9. The kitchen, bathroom, toilet and porch: colours, floors

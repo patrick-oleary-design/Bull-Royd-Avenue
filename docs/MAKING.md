@@ -209,6 +209,19 @@ One layout file as the source of truth; metres, with −Z as forward; baked ligh
 | One set of surfaces with light patches | The doors, stairs and garden are the same in every year, so they're only stored once | A separate model for each era: simpler, but twice the size for every year added |
 | The dog is made by code | Tiny, any size or colouring, and she fits the house's own light | A bought, animated model: quicker for one dog, but not *this* dog, and 5 to 20 MB |
 
+## Stage 7: quick requests, and things to do (26 December 2026)
+
+**What went in:** a dozen messages in twenty minutes, each a memory or a wish, several with a screenshot of the model and something scribbled on it.
+
+1. **A scribble on a screenshot is the best brief there is.** The patio's depth came from a black scrawl over a picture of the lawn: the camera's position was worked out from the fence and the wall in the same picture, then the line was measured. An app should let people draw on what they're looking at, and it already knows where the camera is.
+2. **People remember rooms by what changed.** "White in 1996, lime in 2000." Asking "what was different before?" gets more than "what was it like?"
+3. **The house has opinions.** Bunks on the door wall meant the door couldn't open as far. Checking that you can still walk everywhere, after every change, finds these.
+4. **Waiting is the enemy.** Working out all the light takes an hour and a half; nobody would sit through that for one wardrobe. Now only the rooms that changed are lit again, and everything else keeps the light it had. The product needs this from the start, on a proper graphics card, where it would be seconds.
+5. **Things to do make people stay.** Sitting down, a game of Solitaire, a record. Each was half an hour's work, and none of them needed the house to change.
+6. **Things people loved are often someone else's.** A print on the wall, three albums. The picture can't be copied while it's in copyright; the music can only come from the visitor's own account, and Spotify's rules say never commercially. A product needs an answer to both: let people hang their own pictures, and license music or leave it to them.
+7. **Browsers disagree about the last digit.** The check that the light fits the house failed between two browsers over a rounding difference in a sine. Anything compared exactly has to be rounded first.
+8. **Long jobs get interrupted.** The computer doing the light restarted partway and everything was lost, and nobody noticed for half an hour because the log just sat there. Now each piece is kept as it's finished, it carries on where it stopped, and it says how long each one took. The product needs all three.
+
 ## Towards the product
 
 **The heart of it is the home file** (`src/home/types.ts`). Everything before it is reading; everything after it is automatic.

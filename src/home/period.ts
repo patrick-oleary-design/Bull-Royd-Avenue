@@ -1,4 +1,4 @@
-import { add, block, both, face, turned, unit, type Look } from './furniture'
+import { add, block, both, dim, face, turned, unit, type Look } from './furniture'
 import type { Facet, Rect, V3 } from './things'
 import { box, hull } from './things'
 import type { Thing } from './types'
@@ -97,6 +97,21 @@ function pillow(c: V3, w: number, h: number, fat: number, lean: number, turn: nu
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) for (const k of [1, -1]) { const q = [p(i, j, k), p(i + 1, j, k), p(i + 1, j + 1, k), p(i, j + 1, k)]; out.push(face(k > 0 ? q : q.reverse(), { colour })) }
   return out
 }
+/** Something spread over a bed `W` either side of the middle and `L` long, with its top at `top`. */
+const cover = (W: number, L: number, top = 0.56, plump = 0.05) => (lift: number, from: number, to: number, colour: string, hang: number): Facet[] => {
+  const out: Facet[] = []
+  // s and v are distances over the cloth: past the edge of the bed they go down instead of along
+  const W0 = W - 0.045, L0 = L - 0.06, drop = [0.03, 0.065, 0.11, hang], across = Array.from({ length: 13 }, (_, i) => -W0 + (i / 12) * 2 * W0), ss = [...[...drop].reverse().map((d) => -W0 - d), ...across, ...drop.map((d) => W0 + d)]
+  const n = Math.max(2, Math.round((Math.min(to, L0) - from) / 0.115)), vs = [...Array.from({ length: n + 1 }, (_, i) => from + (i / n) * (Math.min(to, L0) - from)), ...(to > L0 ? drop.map((d) => L0 + d) : [])]
+  const fall = (d: number) => (d < 0.07 ? (d * d) / 0.14 : d - 0.035), out_ = (d: number) => 0.066 * (1 - Math.exp(-d / 0.035))
+  const at = (s: number, v: number): V3 => {
+    const a = Math.max(0, Math.abs(s) - W0), b = Math.max(0, v - L0), d = Math.hypot(a, b) > 0 ? Math.max(a, b) : 0, u = Math.min(1, Math.abs(s) / W0), corner = a > 0 && b > 0 ? 0.74 : 1
+    const puff = plump * hill(u, 2.5) + (0.006 * Math.sin(v * 9 + s * 5) + 0.005 * Math.sin(s * 14 - v * 5)) * (1 - u ** 4), wave = 0.007 * Math.sin((a > 0 ? v : s) * 17) * Math.min(1, d / 0.1)
+    return [Math.sign(s) * (Math.min(Math.abs(s), W0) + (out_(a) + (a > 0 ? wave : 0) + lift * Math.min(1, a / 0.05)) * corner), top + puff + lift - fall(d), Math.min(v, L0) + (out_(b) + (b > 0 ? wave : 0) + lift * Math.min(1, b / 0.05)) * corner]
+  }
+  for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < vs.length; j++) out.push(face([at(ss[i], vs[j + 1]), at(ss[i + 1], vs[j + 1]), at(ss[i + 1], vs[j]), at(ss[i], vs[j])], { colour }))
+  return out.map((f) => ({ ...f, split: true }))
+}
 /**
  * A double bed with a curved, padded headboard, made up in white and grey.
  * The headboard is against the wall at z = 0 and it comes out from there.
@@ -116,18 +131,7 @@ export function doubleBed(t: Thing): Facet[] {
   for (const [x, z] of [[-1, 0.16], [1, 0.16], [-1, L - 0.12], [1, L - 0.12]]) out.push(...turned([x * (W - 0.1), 0, z], [x * (W - 0.1), 0.13, z], [[0, 0.014], [0.6, 0.023], [1, 0.026]], { finish: 'pine' }, 8))
   // Mattress, and a white duvet over it that comes down the sides
   out.push(...board([[-W + 0.02, 0.1], [W - 0.02, 0.1], [W - 0.02, L - 0.04], [-W + 0.02, L - 0.04]], 0.37, 0.52, { colour: '#ecebe7' }))
-  const quilt = (lift: number, from: number, to: number, colour: string, hang: number) => {
-    // s and v are distances over the cloth: past the edge of the bed they go down instead of along
-    const W0 = W - 0.045, L0 = L - 0.06, drop = [0.03, 0.065, 0.11, hang], across = Array.from({ length: 13 }, (_, i) => -W0 + (i / 12) * 2 * W0), ss = [...[...drop].reverse().map((d) => -W0 - d), ...across, ...drop.map((d) => W0 + d)]
-    const n = Math.max(2, Math.round((Math.min(to, L0) - from) / 0.115)), vs = [...Array.from({ length: n + 1 }, (_, i) => from + (i / n) * (Math.min(to, L0) - from)), ...(to > L0 ? drop.map((d) => L0 + d) : [])]
-    const fall = (d: number) => (d < 0.07 ? (d * d) / 0.14 : d - 0.035), out_ = (d: number) => 0.066 * (1 - Math.exp(-d / 0.035))
-    const at = (s: number, v: number): V3 => {
-      const a = Math.max(0, Math.abs(s) - W0), b = Math.max(0, v - L0), d = Math.hypot(a, b) > 0 ? Math.max(a, b) : 0, u = Math.min(1, Math.abs(s) / W0), corner = a > 0 && b > 0 ? 0.6 : 1
-      const puff = 0.05 * hill(u, 2.5) + (0.006 * Math.sin(v * 9 + s * 5) + 0.005 * Math.sin(s * 14 - v * 5)) * (1 - u ** 4), wave = 0.007 * Math.sin((a > 0 ? v : s) * 17) * Math.min(1, d / 0.1)
-      return [Math.sign(s) * (Math.min(Math.abs(s), W0) + (out_(a) + (a > 0 ? wave : 0) + lift * Math.min(1, a / 0.05)) * corner), 0.56 + puff + lift - fall(d), Math.min(v, L0) + (out_(b) + (b > 0 ? wave : 0) + lift * Math.min(1, b / 0.05)) * corner]
-    }
-    for (let i = 0; i + 1 < ss.length; i++) for (let j = 0; j + 1 < vs.length; j++) out.push(face([at(ss[i], vs[j + 1]), at(ss[i + 1], vs[j + 1]), at(ss[i + 1], vs[j]), at(ss[i], vs[j])], { colour }))
-  }
+  const quilt = (...how: Parameters<ReturnType<typeof cover>>) => out.push(...cover(W, L)(...how))
   quilt(0, 0.5, L + 0.1, '#e9e9e8', 0.19)
   // Turned back at the top, and a grey blanket across the foot
   quilt(0.026, 0.48, 0.76, '#a4a8ad', 0.17); quilt(0.024, 1.4, 1.84, '#7f848b', 0.24)
@@ -136,9 +140,61 @@ export function doubleBed(t: Thing): Facet[] {
   return out
 }
 
+/** A single bed: a pine headboard, a plain divan, one pillow and a duvet in `colour`. The headboard's at z = 0. */
+export function singleBed(t: Thing): Facet[] {
+  const W = (t.size?.[0] ?? 0.86) / 2, L = t.size?.[1] ?? 1.92, P: Look = { finish: 'pine' }, out: Facet[] = [], BASE: Look = { colour: '#d9d4c8' }, c = t.colour ?? '#3d5a9c'
+  for (const s of [-1, 1]) out.push(...block([s > 0 ? W - 0.05 : -W, 0, s > 0 ? W : -W + 0.05, 0.86], 0, 0.045, P))
+  const g: Look = { ...P, grain: { across: true } }
+  out.push(...block([-W + 0.05, 0.74, W - 0.05, 0.83], 0.008, 0.036, g), ...block([-W + 0.05, 0.36, W - 0.05, 0.45], 0.008, 0.036, g))
+  for (let i = 0; i < 6; i++) { const x = -W + 0.05 + ((i + 0.5) / 6) * (2 * W - 0.1); out.push(...block([x - 0.018, 0.45, x + 0.018, 0.74], 0.014, 0.03, P)) }
+  out.push(...board([[-W + 0.01, 0.05], [W - 0.01, 0.05], [W - 0.01, L - 0.02], [-W + 0.01, L - 0.02]], 0.06, 0.33, BASE), ...board([[-W + 0.03, 0.05], [W - 0.03, 0.05], [W - 0.03, L - 0.055], [-W + 0.03, L - 0.055]], 0.33, 0.48, { colour: '#ecebe7' }))
+  for (const x of [-1, 1]) for (const z of [0.2, L - 0.16]) out.push(...turned([x * (W - 0.08), 0, z], [x * (W - 0.08), 0.06, z], [[0, 0.02], [1, 0.022]], { colour: '#2a2927' }, 8))
+  const over = cover(W - 0.012, L - 0.02, 0.515, 0.045)
+  // The duvet starts just under the turned-back sheet: any further and its first pieces are half in the dark
+  return [...out, ...over(0, 0.645, L + 0.1, c, 0.2), ...over(0.022, 0.44, 0.66, '#eceae4', 0.14), ...pillow([0, 0.6, 0.25], 0.32, 0.2, 0.075, 1.15, 0.02, '#f0eee9')]
+}
+
+/**
+ * Bunk beds in black metal tube: hoops at each end with bars down them, a rail along the top
+ * bunk and a ladder. `colour` is both duvets. Its long back is against the wall at z = 0.
+ */
+export function bunkBed(t: Thing): Facet[] {
+  const [L, D] = t.size ?? [1.98, 0.92], x = L / 2, M: Look = { colour: '#1c1c1f' }, out: Facet[] = [], H = 1.72, r = 0.019, z0 = 0.03, z1 = D - 0.03, c = t.colour ?? '#33488f', LOW = 0.36, HIGH = 1.28
+  const tube = (a: V3, b: V3, k = r, n = 7) => out.push(...turned(a, b, [[0, k], [1, k]], M, n))
+  for (const s of [-1, 1]) {
+    const X = s * (x - r)
+    for (const z of [z0, z1]) { tube([X, 0, z], [X, H - 0.09, z]); out.push(...turned([X, 0, z], [X, 0.03, z], [[0, 0.024], [1, 0.024]], M, 7)) }
+    // The hoop over the top: round corners
+    const bend: V3[] = [[X, H - 0.09, z0], [X, H - 0.03, z0 + 0.025], [X, H, z0 + 0.09], [X, H, z1 - 0.09], [X, H - 0.03, z1 - 0.025], [X, H - 0.09, z1]]; for (let i = 0; i + 1 < bend.length; i++) tube(bend[i], bend[i + 1])
+    for (const [a, b] of [[LOW - 0.03, 0.76], [HIGH - 0.03, H]] as const) { tube([X, a, z0], [X, a, z1], 0.014, 6); if (b < H) tube([X, b, z0], [X, b, z1], 0.014, 6); for (let i = 1; i < 6; i++) { const z = z0 + ((z1 - z0) * i) / 6; tube([X, a, z], [X, b, z], 0.008, 5) } }
+  }
+  for (const y of [LOW, HIGH]) {
+    for (const z of [z0, z1]) out.push(...block([-x + r, y - 0.05, x - r, y], z - 0.012, z + 0.012, M))
+    for (let i = 1; i < 12; i++) { const u = -x + (L * i) / 12; out.push(...block([u - 0.012, y - 0.022, u + 0.012, y - 0.014], z0, z1, M)) }
+  }
+  // Rails along the top bunk: all along the wall, and as far as the ladder in front
+  const gap = x - 0.5
+  tube([-x + r, HIGH + 0.3, z0], [x - r, HIGH + 0.3, z0], 0.012, 6); tube([-x + r, HIGH + 0.3, z1], [gap, HIGH + 0.3, z1], 0.014, 6); tube([gap, HIGH, z1], [gap, HIGH + 0.3, z1], 0.014, 6)
+  for (let i = 1; i < 7; i++) { const u = -x + ((gap + x) * i) / 7; tube([u, HIGH, z1], [u, HIGH + 0.3, z1], 0.007, 5) }
+  // The ladder hooks over the side
+  for (const u of [gap + 0.06, x - 0.09]) { tube([u, 0, z1 + 0.05], [u, HIGH + 0.22, z1 + 0.035], 0.014, 6); tube([u, HIGH + 0.22, z1 + 0.035], [u, HIGH + 0.22, z1 - 0.02], 0.014, 6) }
+  for (let i = 0; i < 4; i++) tube([gap + 0.06, 0.28 + i * 0.27, z1 + 0.047], [x - 0.09, 0.28 + i * 0.27, z1 + 0.047], 0.012, 6)
+  // Beds, made lengthways: turned a quarter from the way `cover` makes them, pillows away from the ladder
+  const W = D / 2 - 0.05, len = L - 0.09, turn = (f: Facet, y: number): Facet => ({ ...f, points: f.points.map(([a, b, d]): V3 => [d - len / 2, b + y, -a + D / 2]), facing: [f.facing[2], f.facing[1], -f.facing[0]] })
+  const over = cover(W - 0.008, len, 0.155, 0.04)
+  for (const y of [LOW, HIGH]) for (const f of [...board([[-W + 0.025, 0], [W - 0.025, 0], [W - 0.025, len - 0.035], [-W + 0.025, len - 0.035]], 0, 0.125, { colour: '#e6e4de' }), ...over(0, 0.605, len + 0.03, c, 0.125), ...over(0.018, 0.42, 0.62, '#eceae4', 0.12), ...pillow([0, 0.21, 0.23], 0.3, 0.19, 0.065, 1.3, 0.03, '#f0eee9')]) out.push(turn(f, y))
+  return out
+}
+
+/** A slim white track across the top of a window. It's centred, and hangs `size[1]` out from the wall. */
+export function curtainRail(t: Thing): Facet[] {
+  const [w, d] = t.size!, c = t.colour ?? '#eceae4'
+  return [...box([-w / 2, -0.012, w / 2, 0.016], d - 0.012, d + 0.012, c), ...[-1, -0.33, 0.33, 1].flatMap((k) => box([k * (w / 2 - 0.05) - 0.012, -0.004, k * (w / 2 - 0.05) + 0.012, 0.022], 0, d - 0.012, c))]
+}
+
 /** Fitted wardrobes: `count` of them side by side, each with a pair of panelled doors. */
 export function wardrobeFronts(t: Thing): Facet[] {
-  const [w, h] = t.size!, n = t.count ?? 3, one = w / n, c = t.colour ?? '#ece9e1', edge = '#e2dfd6', out: Facet[] = []
+  const [w, h] = t.size!, n = t.count ?? 3, one = w / n, c = t.colour ?? '#ece9e1', edge = t.colour ? dim(c, 0.95) : '#e2dfd6', gapped = t.colour ? dim(c, 0.6) : '#8d8a82', out: Facet[] = []
   out.push(...box([-w / 2, 0, w / 2, 0.07], 0, 0.004, edge), ...box([-w / 2, h - 0.075, w / 2, h], 0, 0.03, edge), ...hull(0.045, 0.03, [-w / 2, h - 0.03, w / 2, h], [-w / 2, h - 0.045, w / 2, h], edge).slice(0, 5))
   for (let i = 0; i < n; i++) {
     const x0 = -w / 2 + i * one
@@ -146,7 +202,7 @@ export function wardrobeFronts(t: Thing): Facet[] {
     const dw = (one - 0.056 - 0.009) / 2
     for (const s of [0, 1]) {
       const a = x0 + 0.031 + s * (dw + 0.003), b = a + dw, y0 = 0.076, y1 = h - 0.081, m = 0.075, split = y0 + (y1 - y0) * 0.36
-      out.push(...box([a - 0.002, y0 - 0.002, b + 0.002, y1 + 0.002], 0, 0.002, '#8d8a82').slice(4, 5))
+      out.push(...box([a - 0.002, y0 - 0.002, b + 0.002, y1 + 0.002], 0, 0.002, gapped).slice(4, 5))
       // Stiles and rails, with two sunk panels
       const T = 0.022, bars: Rect[] = [[a, y0, a + m, y1], [b - m, y0, b, y1], [a + m, y0, b - m, y0 + m * 1.2], [a + m, y1 - m, b - m, y1], [a + m, split, b - m, split + m]]
       for (const r of bars) out.push(...box(r, 0.004, T, c).slice(0, 5))
@@ -159,6 +215,35 @@ export function wardrobeFronts(t: Thing): Facet[] {
       const kx = s ? a + 0.036 : b - 0.036, ky = 1.02
       out.push(...turned([kx, ky, T], [kx, ky, T + 0.032], [[0, 0.007], [0.4, 0.006], [0.6, 0.014], [0.85, 0.015], [1, 0.008]], { colour: '#b1914c' }, 10))
     }
+  }
+  return out
+}
+
+/**
+ * A board of coat hooks with coats on it. `size[0]` is how long the board is; `count` picks which coats.
+ * It's hung with the board at y = 0, and the coats hang down from there.
+ */
+export function coatHooks(t: Thing): Facet[] {
+  const w = t.size![0], n = 5, out: Facet[] = [...block([-w / 2, -0.045, w / 2, 0.045], 0, 0.018, { finish: 'pine', grain: { across: true } })], BRASS: Look = { colour: '#b1914c' }
+  const x = (i: number) => -w / 2 + ((i + 0.5) / n) * w
+  for (let i = 0; i < n; i++) out.push(...turned([x(i), 0.01, 0.018], [x(i), 0.018, 0.075], [[0, 0.007], [1, 0.005]], BRASS, 6), ...turned([x(i), 0.018, 0.075], [x(i), 0.045, 0.085], [[0, 0.006], [1, 0.009]], BRASS, 6))
+  // [which hook, how long, how wide, how thick, colour, hood?]
+  const sets: [number, number, number, number, string, boolean][][] = [
+    [[0, 1.06, 0.36, 0.17, '#2b3040', false], [1, 0.74, 0.34, 0.2, '#7a2530', true], [3, 1.12, 0.38, 0.16, '#8a7355', false], [4, 0.6, 0.3, 0.19, '#2f5a46', true]],
+    [[0, 0.56, 0.3, 0.2, '#c3a02e', true], [1, 1.0, 0.36, 0.16, '#26262a', false], [2, 0.78, 0.35, 0.19, '#35548c', true], [4, 1.08, 0.37, 0.16, '#5b4a3c', false]],
+  ]
+  for (const [hook, long, wide, deep, colour, hood] of sets[(t.count ?? 0) % 2]) {
+    const cx = x(hook), N = 12, dark = dim(colour, 0.82), seed = hook * 1.7 + long * 5
+    // Down from the loop: narrow, out to the shoulders, then folds that deepen to the hem
+    const rows: [number, number, number][] = [[0.03, 0.1, 0.35], [-0.03, 0.24, 0.6], [-0.1, 0.72, 0.85], [-0.2, 0.9, 1], [-0.45 * long, 0.88, 1], [-0.75 * long, 0.94, 0.95], [-long, 1, 0.9]]
+    const at = (i: number, k: number): V3 => { const [y, a, b] = rows[k], q = (i / N) * 2 * Math.PI, fold = 1 + (k > 2 ? 0.13 * (k - 2) * 0.35 : 0) * Math.sin(q * 5 + seed + k * 0.3); return [cx + Math.cos(q) * (wide / 2) * a * fold * 0.82, y + (k === rows.length - 1 ? 0.012 * Math.sin(q * 3 + seed) : 0), 0.024 + (deep / 2) * (1 + Math.sin(q) * b * (Math.sin(q) < 0 ? 0.98 : fold))] }
+    for (let k = 0; k + 1 < rows.length; k++) for (let i = 0; i < N; i++) { const p = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)], m = p.reduce((q, v) => add(q, v, 0.25), [0, 0, 0] as V3); out.push({ points: p, facing: [m[0] - cx, 0.02, m[2] - 0.024 - deep / 2], colour, split: true }) }
+    out.push({ points: Array.from({ length: N }, (_, i) => at(i, rows.length - 1)), facing: [0, -1, 0], colour: dark, split: false })
+    // Sleeves, and the hood hanging behind the collar
+    for (const s of [-1, 1]) { const a: V3 = [cx + s * wide * 0.33, -0.12, 0.024 + deep * 0.55], b: V3 = [cx + s * wide * 0.41, -0.12 - long * 0.5, 0.024 + deep * 0.72]; out.push(...turned(a, b, [[0, 0.05], [0.12, 0.056], [0.6, 0.05], [0.94, 0.042], [1, 0.044]], { colour: dark }, 8)) }
+    if (hood) out.push(...turned([cx, 0.0, 0.03 + deep * 0.75], [cx, -0.2, 0.05 + deep * 0.95], [[0, 0.05], [0.3, 0.085], [0.7, 0.07], [1, 0.02]], { colour: dark }, 9))
+    // The zip or the buttons
+    out.push(...block([cx - 0.006, -long + 0.03, cx + 0.006, -0.12], 0.024 + deep * 0.96, 0.024 + deep * 1.02, { colour: dim(colour, 0.55) }))
   }
   return out
 }

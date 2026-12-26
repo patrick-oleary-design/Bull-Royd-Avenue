@@ -1,4 +1,5 @@
 import * as made from './furniture'
+import * as garden from './garden'
 import * as later from './period'
 import type { Thing } from './types'
 
@@ -143,8 +144,8 @@ export const THINGS: Record<Thing['kind'], (t: Thing) => Facet[]> = {
   'tv-1990s': tv1990s, 'gas-fire': gasFire, speaker, tapes, 'cabinet-front': cabinetFront, radiator, pendant,
   settee: made.settee, 'spindle-chair': made.spindleChair, curtain: made.curtain, 'curtain-pole': made.curtainPole, chandelier: made.chandelier, 'corner-shelf': made.cornerShelf, lamp: made.lamp,
   'umbrella-plant': made.umbrellaPlant, 'hanging-plant': made.hangingPlant, 'vase-of-lilies': made.vaseOfLilies, clock: made.clock, 'hi-fi': made.hiFi, 'cd-tower': made.cdTower, videos: made.videos,
-  bookshelf: made.bookshelf, candlestick: made.candlestick, 'garden-table': made.gardenTable, 'garden-chair': made.gardenChair,
-  'tv-1980s': later.tv1980s, 'trestle-table': later.trestleTable, 'double-bed': later.doubleBed, 'wardrobe-fronts': later.wardrobeFronts, 'computer-desk': later.computerDesk, 'keyboard-shelf': later.keyboardShelf, 'desk-chair': later.deskChair,
+  bookshelf: made.bookshelf, candlestick: made.candlestick, 'picket-fence': garden.picketFence, 'picket-gate': garden.picketGate, bush: garden.bush,
+  'tv-1980s': later.tv1980s, 'trestle-table': later.trestleTable, 'double-bed': later.doubleBed, 'wardrobe-fronts': later.wardrobeFronts, 'computer-desk': later.computerDesk, 'keyboard-shelf': later.keyboardShelf, 'desk-chair': later.deskChair, 'single-bed': later.singleBed, 'bunk-bed': later.bunkBed, 'curtain-rail': later.curtainRail, 'coat-hooks': later.coatHooks,
   framed: (t) => framed(t, { wide: 0.045, deep: 0.022, colour: t.colour }, { finish: t.finish, colour: t.finish ? undefined : '#e9e2d0' }),
   // The glass is drawn by world/Mirror.tsx. This is what's behind it
   mirror: (t) => framed(t, { wide: MIRROR_FRAME - 0.02, deep: 0.035, gilt: true, finish: t.finish, colour: t.colour }, { colour: '#a9adae' }),

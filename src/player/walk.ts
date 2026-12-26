@@ -1,5 +1,6 @@
 import type { P2 } from '../home/types'
-import { inTheWay, leafLine, moveDoors, doors } from '../world/hinges'
+import { inTheWay, leafLine, moveDoors, doors, shutBehind } from '../world/hinges'
+import { moving } from '../world/slides'
 import { house, model } from '../world/model'
 
 /**
@@ -26,13 +27,19 @@ export const walk = {
   vx: 0, vz: 0,
   /** The era you're in: some of what's in the way is only there in one. */
   era: house.eras[house.eras.length - 1].id,
+  /** Where you're sitting, and where you were standing before. */
+  seat: null as null | { at: P2; y: number; back: P2; floor: number; rising?: boolean },
+  /** Your whole height, for how high your eyes are when you sit. */
+  metres: house.heights[house.heights.length - 1].metres,
   keys: new Set<string>(),
   /** The thumb stick on a phone: −1 to 1 each way. */
   stick: { x: 0, y: 0 },
 }
 
-interface Line { a: P2; b: P2; y0: number; y1: number; /** Only in the way in this era. */ era?: string }
+interface Line { a: P2; b: P2; y0: number; y1: number; /** Only in the way in this era. */ era?: string; /** Not in the way just now: an open gate. */ gone?: () => boolean }
 export const lines: Line[] = []
+/** Gates: where they are when they're shut, and how far open they are (0 to 1). */
+export const gates: { name: string; a: P2; b: P2; y: number; readonly at: number }[] = []
 /** Anybody else about, and where they are just now. */
 export const others: (() => Line | null)[] = []
 const floors: { p: P2[]; y: number }[] = []
@@ -50,10 +57,14 @@ const floors: { p: P2[]; y: number }[] = []
       if (Math.max(...t) - Math.min(...t) > STEP) lines.push({ a: at(Math.min(...s)), b: at(Math.max(...s)), y0: f.o[1] + Math.min(...t), y1: f.o[1] + Math.max(...t) })
     }
   }
-  const ring = (p: P2[], y0: number, y1: number, era?: string) => p.forEach((a, i) => lines.push({ a, b: p[(i + 1) % p.length], y0, y1, era }))
-  for (const b of house.blocks) if (b.kind === 'outside' && !b.soft) ring(b.outline, b.y0, b.y1)
+  const ring = (p: P2[], y0: number, y1: number, era?: string, gone?: () => boolean) => p.forEach((a, i) => lines.push({ a, b: p[(i + 1) % p.length], y0, y1, era, gone }))
+  for (const b of house.blocks) if (b.kind === 'outside' && !b.soft) ring(b.outline, b.y0, b.y1, b.era)
   for (const t of house.things) if (t.solid) {
     const [half, back, front, high] = t.solid, a = (t.yaw * Math.PI) / 180, at = (x: number, z: number): P2 => [t.at[0] + x * Math.cos(a) + z * Math.sin(a), t.at[1] - x * Math.sin(a) + z * Math.cos(a)]
+    if (t.moves?.to.yaw !== undefined) { // a gate: hung from one end, and out of the way once it's open
+      const m = moving.find((q) => q.name === t.moves!.name)!, g = { name: t.moves.name, a: at(0, 0), b: at(half * 2, 0), y: t.y, get at() { return m.at } }
+      gates.push(g); lines.push({ a: g.a, b: g.b, y0: t.y, y1: t.y + high, era: t.era, gone: () => m.at > 0.55 }); continue
+    }
     ring([at(-half, -back), at(half, -back), at(half, front), at(-half, front)], t.y, t.y + high, t.era)
   }
   // The banisters, a shut front gate's worth of thickness each
@@ -116,7 +127,7 @@ function pushOut(p: { x: number; z: number }, y: number) {
   for (let pass = 0; pass < 4; pass++) {
     let moved = false
     for (const l of [...moving, ...lines]) {
-      if (l.era && l.era !== walk.era) continue
+      if ((l.era && l.era !== walk.era) || l.gone?.()) continue
       if (l.y1 < y + STEP + 0.02 || l.y0 > y + HEAD) continue
       const dx = l.b[0] - l.a[0], dz = l.b[1] - l.a[1], q = dx * dx + dz * dz
       const t = q ? Math.min(1, Math.max(0, ((p.x - l.a[0]) * dx + (p.z - l.a[1]) * dz) / q)) : 0
@@ -134,11 +145,21 @@ export function look(dx: number, dy: number, speed = 0.0021) {
 
 /** Stand somewhere, all at once. */
 export function standAt(x: number, y: number, z: number, yaw: number, pitch = 0) {
+  walk.seat = null
   Object.assign(walk, { x, y, z, eye: y + walk.tall, yaw, lookYaw: yaw, pitch, lookPitch: pitch, vx: 0, vz: 0 })
 }
 
+/** Take a seat. Look about as much as you like; walking gets you up again. */
+export function sitDown(s: { at: P2; y: number; yaw: number }) {
+  walk.seat = { at: s.at, y: s.y, back: [walk.x, walk.z], floor: walk.y }
+  walk.vx = walk.vz = 0; walk.lookPitch = 0
+  walk.lookYaw = walk.yaw + Math.atan2(Math.sin(s.yaw - walk.yaw), Math.cos(s.yaw - walk.yaw)) // the short way round
+}
+export function getUp() { if (walk.seat) walk.seat.rising = true }
+
 export function step(dt: number) {
   moveDoors(dt)
+  shutBehind(roomAt()?.id ?? null, dt)
   const k = 1 - Math.exp(-22 * dt)
   walk.yaw += (walk.lookYaw - walk.yaw) * k
   walk.pitch += (walk.lookPitch - walk.pitch) * k
@@ -147,6 +168,15 @@ export function step(dt: number) {
   let s = (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0) + walk.stick.x
   const l = Math.hypot(f, s)
   if (l > 1) { f /= l; s /= l }
+  if (walk.seat) {
+    const s = walk.seat
+    if (l > 0.3 && Math.hypot(walk.x - s.at[0], walk.z - s.at[1]) < 0.12) s.rising = true
+    const to = s.rising ? s.back : s.at, q = 1 - Math.exp(-(s.rising ? 8 : 5.5) * dt)
+    walk.x += (to[0] - walk.x) * q; walk.z += (to[1] - walk.z) * q
+    walk.eye += ((s.rising ? s.floor + walk.tall : s.y + walk.metres * 0.42) - walk.eye) * q
+    if (s.rising && Math.hypot(walk.x - to[0], walk.z - to[1]) < 0.06) { walk.y = s.floor; walk.seat = null }
+    return
+  }
   const pace = PACE * (has('ShiftLeft', 'ShiftRight') ? 1.8 : 1), sin = Math.sin(walk.yaw), cos = Math.cos(walk.yaw)
   const e = 1 - Math.exp(-(l ? 9 : 12) * dt)
   walk.vx += ((-sin * f + cos * s) * pace - walk.vx) * e

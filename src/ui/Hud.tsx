@@ -3,7 +3,7 @@ import { Menu, type Choice } from './Menu'
 import { TIMES } from '../home/times'
 import { interactables } from '../interactions/registry'
 import { hold } from '../player/mouse'
-import { floorAt, standAt } from '../player/walk'
+import { floorAt, getUp, standAt } from '../player/walk'
 import { useStore } from '../store'
 import { house } from '../world/model'
 import { SURE_COLOUR } from '../world/House'
@@ -17,7 +17,7 @@ const guesses = [
   ...[...house.openings, ...house.blocks, ...house.things].filter((b) => b.sure === 'guess' && b.note).map((b) => ({ id: b.id, name: NAMES(b.id), note: b.note! })),
 ]
 function NAMES(id: string) {
-  return ({ 'side-step': 'Side door step', 'garden-table': 'Garden table', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling', 'desk-chair': 'Computer chair', 'wardrobe-doors': 'Bedroom 1 wardrobes' } as Record<string, string>)[id] ?? id
+  return ({ 'side-step': 'Side door step', 'side-gate': 'Side gate', 'bunk-beds': 'Bunk beds', 'light-porch': 'Ceiling lights', 'street-lamp': 'Street lamp', 'boxed-corner': 'Bedroom 3 ceiling', 'desk-chair': 'Computer chair', 'wardrobe-doors': 'Bedroom 1 wardrobes' } as Record<string, string>)[id] ?? id
 }
 
 /** Which year it is, and how tall you were. */
@@ -35,13 +35,14 @@ const HEIGHTS: Choice<string>[] = house.heights.map((h) => ({ id: h.id, name: h.
 const VIEWS: Choice<View>[] = [{ id: '3d', name: '3D view' }, { id: 'plan', name: 'Plan' }, { id: 'sure', name: 'What’s guessed' }, { id: 'photos', name: 'Photo spots' }]
 
 export function Hud() {
-  const { started, plan, sure, room, using, time, height, set } = useStore()
+  const { started, plan, sure, room, using, time, height, sitting, at, set } = useStore()
   const [photos, setPhotos] = useState(false)
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const s = useStore.getState()
       if (!s.started) { if (e.code === 'Enter') { e.preventDefault(); hold(); set({ started: true }) } return }
+      if (s.at) return
       if (e.code === 'KeyM' && !e.repeat) { if (s.plan) hold(); set({ plan: s.plan ? false : 'ground' }) }
       if (e.code === 'KeyT' && !e.repeat) set({ time: TIMES[(TIMES.findIndex((t) => t.id === s.time) + 1) % TIMES.length].id })
       if (e.code === 'KeyG') set({ sure: !s.sure })
@@ -62,14 +63,15 @@ export function Hud() {
         <button className="go" onClick={() => { hold(); set({ started: true }) }} autoFocus>Walk up to the house</button>
         <dl>
           {touch ? (
-            <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap</dt><dd>doors, curtains, Kelly</dd></>
+            <><dt>Drag</dt><dd>look around</dd><dt>Thumb stick</dt><dd>walk</dd><dt>Tap</dt><dd>doors, chairs, the computer, Kelly</dd></>
           ) : (
-            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>doors, curtains, Kelly</dd><dt>T</dt><dd>change the time of day</dd><dt>H</dt><dd>change the year</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
+            <><dt>Mouse</dt><dd>look around</dd><dt>W A S D</dt><dd>walk, with Shift to hurry</dd><dt>E</dt><dd>doors, chairs, the computer, Kelly</dd><dt>T</dt><dd>change the time of day</dd><dt>H</dt><dd>change the year</dd><dt>M</dt><dd>the plan from above</dd><dt>G</dt><dd>what’s guessed</dd><dt>Esc</dt><dd>get the mouse back</dd></>
           )}
         </dl>
       </main>
     )
   }
+  if (at) return null
   const view: View = photos ? 'photos' : plan ? 'plan' : sure ? 'sure' : '3d'
   const name = house.rooms.find((r) => r.id === room)?.name ?? 'Outside'
   return (
@@ -81,6 +83,7 @@ export function Hud() {
           {!touch && <kbd>E</kbd>}{using.label}
         </button>
       )}
+      {sitting && !plan && !using && <button className="prompt low" onClick={getUp}>{!touch && <kbd>W</kbd>}Get up</button>}
       <nav className="tools" aria-label="View, time and year">
         <Menu label="View" value={view} choices={VIEWS} onChoose={(v) => { setPhotos(v === 'photos'); set({ plan: v === 'plan' ? 'ground' : false, sure: v === 'sure' }) }} />
         <Menu label="Time of day" value={time} choices={TIMES} onChoose={(t) => set({ time: t })} />

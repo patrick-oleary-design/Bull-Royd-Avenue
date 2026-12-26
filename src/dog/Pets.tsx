@@ -5,7 +5,7 @@ import type { Pet } from '../home/types'
 import { Interactable } from '../interactions/Interactable'
 import { floorAt, others } from '../player/walk'
 import { useStore } from '../store'
-import { inTheDoor } from '../world/hinges'
+import { comingIn, inTheDoor } from '../world/hinges'
 import { house } from '../world/model'
 import { LIGHT, lightUniforms } from '../world/surface'
 import { firstLight, lightFiles, sky } from '../world/times'
@@ -124,9 +124,9 @@ function Shown({ pet, body }: { pet: Pet; body: Body }) {
   const handle = useRef<Mesh>(null), blob = useRef<Mesh>(null), eyeL = useRef<Mesh>(null), eyeR = useRef<Mesh>(null), nose = useRef<Mesh>(null), fur = useRef<Mesh>(null), last = useRef<Under | null>(null), blink = useRef(2)
   const box = useMemo(() => new BoxGeometry(1, 1, 1), []), flat = useMemo(() => new PlaneGeometry(1, 1), [])
   useEffect(() => {
-    const line = () => dog.line, door = (x: number, z: number, y: number) => dog.inDoorway(x, z, y); others.push(line); inTheDoor.push(door)
+    const line = () => dog.line, door = (x: number, z: number, y: number) => dog.inDoorway(x, z, y); const late = () => dog.onHerWay; others.push(line); inTheDoor.push(door); comingIn.push(late)
     const stop = still ? (atOnce(dog.learn()), () => {}) : slowly(dog.learn(), () => {})
-    return () => { stop(); others.splice(others.indexOf(line), 1); inTheDoor.splice(inTheDoor.indexOf(door), 1) }
+    return () => { stop(); others.splice(others.indexOf(line), 1); inTheDoor.splice(inTheDoor.indexOf(door), 1); comingIn.splice(comingIn.indexOf(late), 1) }
   }, [dog])
 
   useFrame((_, dt) => {

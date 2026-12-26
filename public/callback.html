@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Back to the house</title>
+<p style="font: 16px system-ui; padding: 24px">Connected. You can close this window.</p>
+<script>
+  // Spotify sends you back here after you've said yes. Pass its answer to the house, and go.
+  const q = new URLSearchParams(location.search)
+  new BroadcastChannel('spotify').postMessage({ code: q.get('code'), state: q.get('state'), error: q.get('error') })
+  history.replaceState(null, '', location.pathname)
+  setTimeout(() => window.close(), 300)
+</script>

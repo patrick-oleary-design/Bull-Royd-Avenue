@@ -55,7 +55,9 @@ export interface DoorLeaf {
 
 /** Something that can be moved, twice over, like a door: as it is, and as it'd be moved. Corner for corner the same. */
 export interface Mover {
-  id: string; name: string; use: [string, string]; night: boolean; seconds: number; above: number; era?: string; layer: Block['layer']
+  id: string; name: string; use?: [string, string]; night: boolean;
+  /** What it swings on, and how far round, if it's something like a gate. */
+  hinge?: P2; swing: number; seconds: number; era?: string; layer: Block['layer']
   rest: [from: number, to: number]; moved: [from: number, to: number]
 }
 
@@ -101,7 +103,7 @@ export function buildHome(home: Home) {
   const level = (id: Level['id']) => home.levels.find((l) => l.id === id)!
 
   /** Any flat outline in space, facing roughly `towards`. */
-  function flat(pts: V3[], towards: V3, about: Omit<Face, 'o' | 'u' | 'v' | 'n' | 'polys' | 'box' | 'chart'>) {
+  function flat(pts: V3[], towards: V3, about: Omit<Face, 'o' | 'u' | 'v' | 'n' | 'polys' | 'box' | 'chart'>, exact = false) {
     let n: V3 = [0, 0, 0]
     pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; n = [n[0] + (a[1] - b[1]) * (a[2] + b[2]), n[1] + (a[2] - b[2]) * (a[0] + b[0]), n[2] + (a[0] - b[0]) * (a[1] + b[1])] })
     if (Math.hypot(...n) < 1e-7) return
@@ -109,6 +111,8 @@ export function buildHome(home: Home) {
     if (dot(n, towards) < 0) { n = [-n[0], -n[1], -n[2]]; pts = [...pts].reverse() }
     // Along the ground where possible, so patches stay square to the building
     let u: V3 = Math.abs(n[1]) > 0.999 ? [1, 0, 0] : unit([n[2], 0, -n[0]])
+    // Cloth is never quite level, and the smallest tilt would open a crack between one piece and the next
+    if (exact && Math.abs(n[1]) > 0.999) u = unit([1 - n[0] * n[0], -n[0] * n[1], -n[0] * n[2]])
     const v = cross(n, u)
     push(pts[0], u, v, n, [pts.map((p) => { const d = sub(p, pts[0]); return [dot(d, u), dot(d, v)] })], about)
   }
@@ -527,7 +531,7 @@ export function buildHome(home: Home) {
   for (const b of home.blocks) {
     const inside = b.kind !== 'outside'
     const tone: Tone = b.tone ?? (b.kind === 'built-in' ? 'trim' : 'fitting')
-    const about = { layer: b.layer, part: b.kind, room: b.id, tone, sure: b.sure, inside, finish: b.finish, colour: b.colour, lit: b.lit }
+    const about = { layer: b.layer, part: b.kind, room: b.id, tone, sure: b.sure, inside, finish: b.finish, colour: b.colour, lit: b.lit, era: b.era }
     if (b.roof) {
       // Hipped: each side leans in to a short ridge over the middle
       const o = outward(b.outline), mid = o.reduce((m, p): P2 => [m[0] + p[0] / o.length, m[1] + p[1] / o.length], [0, 0] as P2), up = b.y1 + b.roof.rise
@@ -544,12 +548,12 @@ export function buildHome(home: Home) {
     const rest: [number, number] = [faces.length, 0]; place(t, 'rest'); rest[1] = faces.length
     const moved: [number, number] = [faces.length, 0]; place({ ...t, ...t.moves.to }, 'moved'); moved[1] = faces.length
     if (rest[1] - rest[0] !== moved[1] - moved[0]) throw new Error(`${t.id} isn't made of the same pieces once it's moved`)
-    movers.push({ id: t.id, name: t.moves.name, use: t.moves.use, night: !!t.moves.night, seconds: t.moves.seconds ?? 1, above: t.moves.above ?? 0, era: t.era, layer: t.layer, rest, moved })
+    movers.push({ id: t.id, name: t.moves.name, use: t.moves.use, night: !!t.moves.night, hinge: t.moves.to.yaw === undefined ? undefined : t.at, swing: t.moves.to.yaw === undefined ? 0 : ((t.moves.to.yaw - t.yaw) * Math.PI) / 180, seconds: t.moves.seconds ?? 1, era: t.era, layer: t.layer, rest, moved })
   }
   function place(t: Thing, layer: Layer) {
     const a = (t.yaw * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a)
     const turn = ([x, y, z]: V3): V3 => [x * c + z * n, y, -x * n + z * c]
-    for (const f of THINGS[t.kind](t)) for (const points of f.split ? [[f.points[0], f.points[1], f.points[2]], [f.points[0], f.points[2], f.points[3]]] : planar(f.points)) flat(points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer, era: t.era, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: t.layer !== 'out', finish: f.finish, colour: f.colour, glow: f.glow, lit: f.lit, grain: f.grain, crop: f.crop })
+    for (const f of THINGS[t.kind](t)) for (const points of f.split ? [[f.points[0], f.points[1], f.points[2]], [f.points[0], f.points[2], f.points[3]]] : planar(f.points)) flat(points.map((p): V3 => { const [x, y, z] = turn(p); return [t.at[0] + x, t.y + y, t.at[1] + z] }), turn(f.facing), { layer, era: t.era, part: 'thing', room: t.id, tone: 'dark', sure: t.sure, inside: t.layer !== 'out', finish: f.finish, colour: f.colour, glow: f.glow, lit: f.lit, grain: f.grain, crop: f.crop }, f.split)
   }
   for (const s of home.shell) s.run.slice(1).forEach((b, i) => wall(s.run[i], b, s.y0, s.y1, [], { layer: s.level, part: 'outside wall', tone: s.tone ?? 'outer', finish: s.finish, sure: 'plan', inside: false }))
   for (const p of home.pipes) beam(p.from, p.to, p.size[0], p.size[1], { layer: p.layer, part: 'pipe', tone: 'dark', colour: p.colour, sure: 'photo', inside: false }, true)
@@ -566,7 +570,7 @@ export function buildHome(home: Home) {
   }
   for (const g of home.ground.patches) {
     // Only the ground near the house gets light of its own; the rest is far away and evenly lit
-    const N = NEAR_GROUND, about = { layer: 'out' as Layer, tone: g.tone, sure: 'photo' as Sure, inside: false, finish: g.finish }
+    const N = NEAR_GROUND, about = { layer: 'out' as Layer, tone: g.tone, sure: 'photo' as Sure, inside: false, finish: g.finish, era: g.era }
     const lay = (p: P2[], part: string) => { if (p.length > 2) flat(level3(p, home.ground.y + g.lift), [0, 1, 0], { ...about, part }) }
     const o = inward(g.outline)
     const mid = clip(clip(o, (p) => p[0] - N.x0), (p) => N.x1 - p[0])
@@ -598,9 +602,9 @@ export const NEAR_GROUND = { x0: -16, x1: 22, z0: -20, z1: 26 }
 
 function pack(faces: Face[]) {
   for (const f of faces) {
-    const t = texel(f)
-    f.chart[2] = Math.max(2, Math.min(520, Math.ceil((f.box[2] - f.box[0]) / t)))
-    f.chart[3] = Math.max(2, Math.min(520, Math.ceil((f.box[3] - f.box[1]) / t)))
+    const t = texel(f) // (the hair's breadth is because browsers disagree about the last digit of a sine)
+    f.chart[2] = Math.max(2, Math.min(520, Math.ceil((f.box[2] - f.box[0]) / t - 1e-5)))
+    f.chart[3] = Math.max(2, Math.min(520, Math.ceil((f.box[3] - f.box[1]) / t - 1e-5)))
   }
   const order = faces.map((_, i) => i).sort((a, b) => faces[b].chart[3] - faces[a].chart[3] || faces[b].chart[2] - faces[a].chart[2] || a - b)
   let x = 0, y = 0, row = 0
@@ -652,6 +656,6 @@ export const madeOf = (f: Face, era: string) => (f.era && f.era !== era ? undefi
 /** A short fingerprint, so the page can tell if the light was made for this exact house. */
 export function fingerprint(m: Mesh) {
   let h = 2166136261
-  for (const a of [m.position, m.uv]) for (let i = 0; i < a.length; i++) { h ^= Math.round(a[i] * 20000); h = Math.imul(h, 16777619) }
+  for (const a of [m.position, m.uv]) for (let i = 0; i < a.length; i++) { h ^= Math.round(a[i] * 20000 + 0.2371); h = Math.imul(h, 16777619) }
   return (h >>> 0).toString(16)
 }

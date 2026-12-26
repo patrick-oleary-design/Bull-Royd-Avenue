@@ -5,11 +5,15 @@ import { Player } from './player/Player'
 import { Hud } from './ui/Hud'
 import { Stick } from './ui/Stick'
 import { InteractionManager } from './interactions/InteractionManager'
+import { Clocks } from './world/Clock'
 import { Doors } from './world/Doors'
 import { Glass } from './world/Glass'
+import { Computer, ComputerScreen } from './computer/Computer'
+import { HiFi, HiFiPanel } from './music/HiFi'
 import { Pets } from './dog/Pets'
 import { House } from './world/House'
 import { MovingThings } from './world/Moving'
+import { Seats } from './world/Seats'
 import { Sky } from './world/Sky'
 import { Times } from './world/times'
 import { exposeForTesting } from './dev'
@@ -27,12 +31,14 @@ export function App() {
       >
         <Sky />
         <Times />
-        <Suspense fallback={null}><House /><Doors /><MovingThings /><Glass /><Pets /></Suspense>
+        <Suspense fallback={null}><House /><Doors /><MovingThings /><Clocks /><Seats /><Computer /><HiFi /><Glass /><Pets /></Suspense>
         <InteractionManager />
         <Player />
       </Canvas>
       <Stick />
       <Hud />
+      <ComputerScreen />
+      <HiFiPanel />
     </>
   )
 }

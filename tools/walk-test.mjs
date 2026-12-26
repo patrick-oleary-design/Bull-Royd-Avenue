@@ -9,8 +9,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, 'bake/out/walk.mjs')
 mkdirSync(dirname(out), { recursive: true })
-await build({ stdin: { contents: `export * from '../src/player/walk'; export { house } from '../src/world/model'; export * from '../src/world/hinges'`, resolveDir: here, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error' })
-const { walk, step, roomAt, standAt, floorAt, eyeOf, house, doors, doorCalled, useDoor, doorLabel } = await import(pathToFileURL(out).href)
+await build({ stdin: { contents: `export * from '../src/player/walk'; export { house } from '../src/world/model'; export * from '../src/world/hinges'; export { moving } from '../src/world/slides'; export { seatsOf } from '../src/home/seats'`, resolveDir: here, loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'error' })
+const { walk, step, roomAt, standAt, floorAt, eyeOf, house, doors, doorCalled, useDoor, doorLabel, moving, seatsOf, sitDown } = await import(pathToFileURL(out).href)
 const DT = 1 / 60
 /** Head for a point until you're there or stuck. */
 function go(x, z, near = 0.16) {
@@ -37,7 +37,8 @@ say(go(1.7, 8.0) && !go(1.66, 7.0), 'the front door is shut when you arrive')
 say(doorLabel(doorCalled('front-door')) === 'Open the front door', 'and says so')
 set('front-door', true)
 tour('open it, and into the porch', [[1.66, 7.0]], 'porch', IN)
-tour('into the hall', [[1.66, 5.6]], 'hall', IN)
+tour('into the hall', [[1.66, 5.6]], 'hall', IN); wait(1.5)
+say(!doorCalled('front-door').wants && doorCalled('front-door').at === 0, 'and the front door shuts itself behind you')
 tour('dining room', [[1.7, 3.35], [2.9, 3.33]], 'dining', IN)
 tour('through the arch to the living room', [[4, 3.4], [4, 5.5]], 'living', IN)
 tour('up to the bay, beside the armchair', [[4, 3.4], [3.3, 5.6], [3.2, 6.6]], 'living', IN)
@@ -51,7 +52,13 @@ tour('bedroom 1, round the bed to the window', [[1.74, 2.28], [3.2, 2.3], [4.85,
 tour('bedroom 2', [[1.74, 2.3], [1.74, 4.28], [3.2, 4.4], [4, 5.5]], 'bedroom-2', UP)
 tour('bedroom 3', [[2.7, 4.28], [1.72, 4.25], [1.66, 5.6]], 'bedroom-3', UP)
 tour('back down to the hall', [[1.66, 4.3], [1.6, 3.0], [0.85, 2.95], [0.33, 2.98], [0.4, 3.6], [0.4, 5.6]], 'hall', IN)
-tour('out, and round the side to the back garden', [[1.5, 5.9], [1.66, 6.6], [1.66, 8.0], [0.4, 8.6], [-0.95, 8.6], [-0.95, -0.8], [2.5, -5]], 'outside', OUT)
+set('front-door', true)
+tour('out again', [[1.5, 5.9], [1.66, 6.6], [1.66, 8.0], [0.4, 8.6], [-0.95, 8.6]], 'outside', OUT)
+const gate = (name, open) => { const m = moving.find((q) => q.name === name); m.at = m.now = m.wants = open ? 1 : 0 }
+say(!go(-0.95, 6.5), 'the side gate is shut'); gate('side-gate', true)
+tour('open it, and round the side to the back garden', [[-0.95, 8.0], [-0.95, -0.8], [2.5, -5]], 'outside', OUT)
+tour('down the path', [[-1.6, -2.4], [-0.6, -5.8], [1.05, -10.2]], 'outside', OUT)
+say(!go(1.1, -11.5), 'the bottom gate is shut'); gate('garden-gate', true); say(go(1.1, -10.2) && go(1.12, -11.6), 'and opens')
 // Every door: through it both ways from all sorts of angles when it's open, and never when it's shut
 {
   let tried = 0, through = 0; const worst = []
@@ -94,6 +101,9 @@ tour('out, and round the side to the back garden', [[1.5, 5.9], [1.66, 6.6], [1.
 }
 // Three heights
 for (const h of house.heights) { walk.grow = eyeOf(h.metres); standAt(4, IN, 5, 0); wait(3); say(Math.abs(walk.eye - eyeOf(h.metres)) < 0.01, `${h.year}, ${h.label}: eyes at ${walk.eye.toFixed(2)} m`) }
+// Sitting down, in everything there is to sit in, and getting up again where you were
+for (const s of seatsOf(house.things)) { const d = /sofa|armchair/.test(s.id) ? -0.9 : 0.9 /* in front, or behind if there's a table there */, x = s.at[0] + d * Math.sin(s.yaw), z = s.at[1] + d * Math.cos(s.yaw); standAt(x, IN, z, 0); wait(0.1); const from = [walk.x, walk.z]; sitDown(s); wait(2); const down = Math.hypot(walk.x - s.at[0], walk.z - s.at[1]) < 0.02 && walk.eye < 1.35; walk.keys.add('KeyW'); step(DT); walk.keys.clear(); wait(1); if (!down || walk.seat || Math.hypot(walk.x - from[0], walk.z - from[1]) > 0.1) say(false, s.id) }
+say(true, `${seatsOf(house.things).length} places to sit`); wait(1)
 // Things you mustn't be able to do
 const blocked = (name, from, to, up) => { standAt(from[0], floorAt(from[0], from[1], up + 0.1), from[1], 0); say(!go(...to, 0.12), name) }
 blocked('no way under the stairs any more', [0.4, 1.9], [0.4, 2.9], IN)

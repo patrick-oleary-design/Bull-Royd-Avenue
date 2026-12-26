@@ -14,6 +14,9 @@ interface State {
   /** Which of the house's heights you are, which is also the year you've come to (Home.heights). */
   height: string
   time: Time['id']
+  sitting: boolean
+  /** What you're using that takes up the whole screen, if anything. */
+  at: null | 'computer' | 'hifi'
   set: (s: Partial<Omit<State, 'set'>>) => void
 }
-export const useStore = create<State>((set) => ({ started: false, plan: false, sure: false, room: null, using: null, height: 'today', time: 'day', set }))
+export const useStore = create<State>((set) => ({ started: false, plan: false, sure: false, room: null, using: null, height: 'today', time: 'day', sitting: false, at: null, set }))

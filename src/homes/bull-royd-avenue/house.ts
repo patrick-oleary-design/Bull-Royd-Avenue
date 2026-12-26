@@ -34,17 +34,19 @@ const STAIR = { x: 0.79, start: 5.11, going: 0.19, turn: 3.4, back: 2.53, edge: 
 const WELL_FRONT = 4.67
 
 // --- colours, as Patrick remembers them ---------------------------------------
-const CREAM = '#f3e7cb', ORANGE = '#e0914c'
+const CREAM = '#f3e7cb'
+/** The hall and stairs: orange in 2000, cream in 1996. */
+const ORANGE = { colour: '#e0914c', in: { 1996: { colour: CREAM } } }
 /** The two sets of papers: navy in 1996, blue-green by 2000. One for the alcoves, a busier one for the chimney breast. */
 const PLAIN = { finish: 'teal', in: { 1996: { finish: 'lilies' } } }, PATTERNED = { finish: 'lace', in: { 1996: { finish: 'bouquets' } } }
-const BED2 = { blue: '#2446ad', lime: '#93d32f' }
+const BED2 = { blue: '#435cc9', lime: '#bde64a', curtain: '#3a51b4' }
 
 const rooms: Room[] = [
   // Ground floor
   { id: 'porch', name: 'Porch', level: 'ground', outline: rect(1.16, 6.42, HALL_R, WING), skirting: true },
-  { id: 'hall-cupboard', name: 'Hall cupboard', level: 'ground', outline: rect(0, 6.42, 1.06, WING) },
+  { id: 'hall-cupboard', name: 'Coat cupboard', level: 'ground', outline: rect(0, 6.42, 1.06, WING) },
   {
-    id: 'hall', name: 'Hall', level: 'ground', skirting: true, pictureRail: 1.98, carpet: 'pile', paint: { colour: ORANGE },
+    id: 'hall', name: 'Hall', level: 'ground', skirting: true, pictureRail: 1.98, carpet: 'pile', paint: ORANGE,
     outline: [[0.9, 2.86], [HALL_R, 2.86], [HALL_R, 6.3], [0, 6.3], [0, STAIR.turn], [0.9, STAIR.turn]],
     ceilingOutline: [[STAIR.edge, 2.86], [HALL_R, 2.86], [HALL_R, 6.3], [0, 6.3], [0, WELL_FRONT], [STAIR.edge, WELL_FRONT]],
     walls: [
@@ -87,7 +89,7 @@ const rooms: Room[] = [
 
   // First floor
   {
-    id: 'landing', name: 'Landing', level: 'first', skirting: true, pictureRail: 1.92, carpet: 'pile', paint: { colour: ORANGE, sure: 'guess', note: 'Orange with cream carpet, carried on up from the hall. Was it?' }, slopes: [{ side: 'left', line: 0 }],
+    id: 'landing', name: 'Landing', level: 'first', skirting: true, pictureRail: 1.92, carpet: 'pile', paint: { ...ORANGE, sure: 'guess', note: 'The same colours as the hall, carried on upstairs. Was it?' }, slopes: [{ side: 'left', line: 0 }],
     outline: [[1.29, 1.62], [HALL_R, 1.62], [HALL_R, WELL_FRONT], [0, WELL_FRONT], [0, STAIR.back], [1.29, STAIR.back]],
     floorOutline: [[1.29, 1.62], [HALL_R, 1.62], [HALL_R, WELL_FRONT], [STAIR.edge, WELL_FRONT], [STAIR.edge, STAIR.back], [1.29, STAIR.back]],
     void: { x: [0, STAIR.edge], z: [STAIR.back, WELL_FRONT] },
@@ -127,9 +129,9 @@ const DOOR = 1.98 // 6'6"
 const THIRDS = [0.33, 0.67]
 
 const openings: Opening[] = [
-  across('front-door', 'door', 'ground', [1.27, 2.06], [WING, WING + OUT], [0, 2.0], { sure: 'photo', name: 'front door', leaf: { ...arched('vine', 'vineLow'), colour: UPVC, letterbox: 0.425, handle: { kind: 'lever', y: 0.5, colour: '#c9b06a' } }, hinge: 1, open: 88, shut: true, outside: true }),
+  across('front-door', 'door', 'ground', [1.27, 2.06], [WING, WING + OUT], [0, 2.0], { sure: 'photo', name: 'front door', leaf: { ...arched('vine', 'vineLow'), colour: UPVC, letterbox: 0.425, handle: { kind: 'lever', y: 0.5, colour: '#c9b06a' } }, hinge: 1, open: 88, shut: true, outside: true, shutsFrom: 'hall' }),
   across('porch-door', 'door', 'ground', [1.27, 2.06], [6.3, 6.42], [0, DOOR], { sure: 'photo', name: 'porch door', leaf: DOWN, hinge: 1, open: 88 }),
-  across('hall-cupboard-door', 'door', 'ground', [0.18, 0.93], [6.3, 6.42], [0, DOOR], { sure: 'plan', name: 'hall cupboard', leaf: CUPBOARD, hinge: 0, open: 96, shut: true }),
+  across('hall-cupboard-door', 'door', 'ground', [0.18, 0.93], [6.3, 6.42], [0, DOOR], { sure: 'plan', name: 'coat cupboard', leaf: CUPBOARD, hinge: 0, open: 96, shut: true }),
   across('hall-cupboard-window', 'window', 'ground', [0.2, 0.7], [WING, WING + OUT], [1.46, 2.0], { sure: 'photo', openers: [0], ledge: true }),
   along('hall-dining-door', 'door', 'ground', [ROOM_L, HALL_R], [2.96, 3.71], [0, DOOR], { sure: 'photo', name: 'dining room door', leaf: DOWN, hinge: 0, open: 168, note: 'The plan opens this into the hall. In the tour it sits flush on the dining room side, so it opens that way, right back against the wall: it has to, to get past the sofa.' }),
   across('kitchen-door', 'door', 'ground', [0.91, 1.65], [2.75, 2.86], [0, DOOR], { sure: 'photo', name: 'kitchen door', leaf: DOWN, hinge: 1, open: 90 }),
@@ -146,7 +148,7 @@ const openings: Opening[] = [
   across('bathroom-door', 'door', 'first', [1.39, 2.12], [1.5, 1.62], [0, DOOR], { sure: 'photo', name: 'bathroom door', leaf: up(2), hinge: 1, open: 88, note: 'The plan hangs it from the other side. The photo shows the hinges on the right.' }),
   along('toilet-door', 'door', 'first', [1.18, 1.29], [1.69, 2.33], [0, DOOR], { sure: 'plan', name: 'toilet door', leaf: up(2), hinge: 0, open: 88 }),
   along('bedroom-1-door', 'door', 'first', [ROOM_L, HALL_R], [1.9, 2.68], [0, DOOR], { sure: 'plan', name: 'Bedroom 1 door', leaf: up(3), hinge: 1, open: 172 }),
-  along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', leaf: up(3), hinge: 1, open: 172 }),
+  along('bedroom-2-door', 'door', 'first', [ROOM_L, HALL_R], [3.92, 4.66], [0, DOOR], { sure: 'plan', name: 'Bedroom 2 door', leaf: up(3), hinge: 1, open: 92, note: 'Straight out into the room: any further and it would hit the bunk beds.' }),
   across('bedroom-3-door', 'door', 'first', [1.27, 2.04], [4.8, WELL_FRONT], [0, DOOR], { sure: 'plan', name: 'Bedroom 3 door', leaf: up(3), hinge: 1, open: 88 }),
   along('bathroom-window', 'window', 'first', [0, -OUT], [0.74, 1.28], [1.05, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
   along('toilet-window', 'window', 'first', [0, -OUT], [1.75, 2.17], [1.15, 1.98], { sure: 'photo', openers: [0], frosted: true, ledge: true }),
@@ -234,12 +236,21 @@ const run = (id: string, points: P2[], thick: number, height: number, sure: Sure
   })
 blocks.push(
   ...run('garden-wall', [[-4.2, 2.9], [-3.4, 0], [-2, -3.3], [-0.5, -7.5], [0.5, -10.8]], 0.22, 1.1, 'photo', { finish: 'walling' }),
-  ...run('garden-fence', [[6.3, -0.24], [5.75, -2], [5.35, -5], [4.95, -8], [4.8, -10.8]], 0.06, 1.7, 'photo', { finish: 'fence' }),
-  ...run('garden-end', [[0.5, -10.8], [4.8, -10.8]], 0.06, 1.7, 'guess', { finish: 'fence' }),
+  ...run('garden-fence', [[6.3, -0.24], [5.75, -2], [5.35, -5], [4.95, -8], [4.8, -10.8]], 0.06, 1.7, 'photo', { finish: 'fence', era: '2000' }),
+  // Posts for the gate by the garage
+  block('gatepost-house', 'outside', 'out', rect(-0.32, 7.53, -0.235, 7.61), LAND, LAND + 1.3, 'photo', { finish: 'darkwood' }), block('gatepost-garage', 'outside', 'out', rect(-1.645, 7.53, -1.565, 7.61), LAND, LAND + 1.3, 'photo', { finish: 'darkwood' }),
   block('kerb-left', 'outside', 'out', rect(-24, 16.28, -5.6, 16.4), LAND, LAND + 0.07, 'photo', { finish: 'flag', soft: true }), block('kerb-right', 'outside', 'out', rect(-0.7, 16.28, 24, 16.4), LAND, LAND + 0.07, 'photo', { finish: 'flag', soft: true }),
   ...run('front-hedge', [[-0.6, 12.9], [5.9, 12.9], [6.3, 7.4]], 0.6, 0.95, 'photo', { finish: 'hedge' }),
   ...run('drive-hedge', [[-4.9, 8], [-5.8, 13]], 0.7, 1.1, 'photo', { finish: 'hedge' }),
 )
+
+/** A run of low picket fence. */
+const picket = (id: string, points: P2[], h: number, how: Partial<Thing> = {}): Thing[] => points.slice(1).map((b, i) => {
+  const a = points[i], l = Math.hypot(b[0] - a[0], b[1] - a[1])
+  return { id: `${id}-${i + 1}`, kind: 'picket-fence', layer: 'out', at: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y: LAND, yaw: (Math.atan2(a[1] - b[1], b[0] - a[0]) * 180) / Math.PI, size: [l, h], sure: 'photo', solid: [l / 2, 0.05, 0.03, h], ...how }
+})
+/** The path down the left of the garden to the gate: three feet wide, along the wall. It starts at the back of the house, or where the patio stops. */
+const path = (from: P2): P2[] => { const w: P2[] = [from, [-2, -3.3], [-0.5, -7.5], [0.5, -10.74]]; return [...w.map(([x, z]): P2 => [x + 0.12, z]), ...w.reverse().map(([x, z]): P2 => [x + 1.12, z])] }
 
 /** Next door, the other half of the pair: ours, mirrored. Without its later dormer and extension. */
 const mirror = (p: P2): P2 => [2 * (PARTY + 0.2) - p[0], p[1]]
@@ -364,7 +375,7 @@ export const house: Home = {
   rooms,
   openings,
   blocks,
-  stairs: { carpet: 'pile', paint: { colour: ORANGE }, risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
+  stairs: { carpet: 'pile', paint: ORANGE, risers: 15, going: STAIR.going, start: STAIR.start, x: [0, STAIR.x], straight: 9, back: STAIR.back, winders: 3, top: 2, soffitFrom: 2.86, sure: 'photo', note: '15 rises of 18.5 cm: nine straight, three round the corner, two more, then the landing.' },
   lamps,
   things: [
     ...pendants,
@@ -413,14 +424,28 @@ export const house: Home = {
     { id: 'dining-radiator', kind: 'radiator', layer: 'ground', at: [4.15, 0], y: 0, yaw: 0, size: [1.3, 0.42], sure: 'guess' },
     // --- 2000: the computer, in the alcove by the back window
     { id: 'computer-desk', kind: 'computer-desk', layer: 'ground', era: '2000', at: [PARTY, 0.505], y: 0, yaw: -90, sure: 'photo', solid: [0.47, 0, 0.56, 1.25] },
-    { id: 'keyboard-shelf', kind: 'keyboard-shelf', layer: 'ground', era: '2000', at: [PARTY, 0.505], y: 0, yaw: -90, sure: 'photo', moves: { name: 'keyboard', use: ['Pull out the keyboard', 'Push the keyboard in'], to: { at: [PARTY - 0.3, 0.505] }, seconds: 0.7, above: 0.55 } },
+    { id: 'keyboard-shelf', kind: 'keyboard-shelf', layer: 'ground', era: '2000', at: [PARTY, 0.505], y: 0, yaw: -90, sure: 'photo', moves: { name: 'keyboard', to: { at: [PARTY - 0.3, 0.505] }, seconds: 0.7 } },
     { id: 'desk-chair', kind: 'desk-chair', layer: 'ground', era: '2000', at: [5.02, 0.62], y: 0, yaw: 74, sure: 'guess', note: 'A simple desk chair. What colour was it?', solid: [0.2, 0.2, 0.2, 0.5] },
+    // --- the hall
+    { id: 'hall-picture', kind: 'framed', layer: 'ground', at: [HALL_R, 4.72], y: 1.17, yaw: -90, size: [0.82, 0.62], colour: '#4a3322', finish: 'moor', sure: 'photo' },
+    // --- the coat cupboard: hooks down both walls, either side of the window
+    { id: 'coats-left', kind: 'coat-hooks', layer: 'ground', at: [0, 6.95], y: 1.62, yaw: 90, size: [0.9, 0], count: 0, sure: 'photo' },
+    { id: 'coats-right', kind: 'coat-hooks', layer: 'ground', at: [1.06, 6.95], y: 1.62, yaw: -90, size: [0.9, 0], count: 1, sure: 'photo' },
     // --- Bedroom 1
     { id: 'double-bed', kind: 'double-bed', layer: 'first', at: [ROOM_L + 0.02, 0.93], y: F0, yaw: 90, sure: 'photo', solid: [0.73, 0, 2.03, 0.6] },
     { id: 'wardrobe-doors', kind: 'wardrobe-fronts', layer: 'first', at: [5.46, 1.875], y: F0, yaw: -90, size: [3.75, 2.3], count: 3, sure: 'guess', note: 'Three fitted wardrobes, white with panelled doors. What were they really like?' },
-    // --- the back garden, in summer
-    { id: 'garden-table', kind: 'garden-table', layer: 'out', at: [3.7, -5.4], y: LAND, yaw: 12, sure: 'guess', note: 'White plastic, from a photo of the garden. Where did it stand?', solid: [0.42, 0.42, 0.42, 0.72] },
-    ...([[3.65, -4.5, 180], [4.62, -5.2, 262], [3.95, -6.35, 14], [2.75, -5.6, 96]] as const).map(([x, z, yaw], i): Thing => ({ id: `garden-chair-${i}`, kind: 'garden-chair', layer: 'out', at: [x, z], y: LAND, yaw, sure: 'photo' })),
+    // --- the back garden: dark wood pickets along the bottom, and up the side as well until the high fence went in
+    ...picket('fence-bottom', [[1.63, -10.8], [4.8, -10.8]], 0.95), ...picket('fence-side', [[6.3, -0.24], [5.75, -2], [5.35, -5], [4.95, -8], [4.8, -10.8]], 0.95, { era: '1996' }),
+    { id: 'garden-gate', kind: 'picket-gate', layer: 'out', at: [0.68, -10.8], y: LAND, yaw: 0, size: [0.87, 0.95], sure: 'photo', solid: [0.435, 0, 0, 0.95], moves: { name: 'garden-gate', use: ['Open the gate', 'Close the gate'], to: { yaw: -86 }, seconds: 0.9 } },
+    { id: 'side-gate', kind: 'picket-gate', layer: 'out', at: [-0.33, 7.57], y: LAND, yaw: 180, size: [1.22, 1.25], sure: 'photo', note: 'The gate between the garage and the house. The same dark wood is a guess.', solid: [0.61, 0, 0, 1.25], moves: { name: 'side-gate', use: ['Open the side gate', 'Close the side gate'], to: { yaw: 94 }, seconds: 0.9 } },
+    ...([[2.0, 0.85, 0.75], [2.62, 0.7, 0.95], [3.2, 0.9, 0.8], [3.88, 0.95, 1.0], [4.45, 0.6, 0.7]] as const).map(([x, w, h], i): Thing => ({ id: `bush-${i + 1}`, kind: 'bush', layer: 'out', at: [x, -10.3 + (i % 2) * 0.08], y: LAND, yaw: i * 70, size: [w, h], sure: 'photo', solid: [w * 0.36, w * 0.32, w * 0.32, h] })),
+    // --- Bedroom 2: a wardrobe built into the back alcove; a bed in each alcove, then bunks behind the door
+    ...([['1996', '#efece4'], ['2000', BED2.lime]] as const).map(([era, colour]): Thing => ({ id: `alcove-wardrobe-${era}`, kind: 'wardrobe-fronts', layer: 'first', era, at: [5.575, 4.335], y: F0, yaw: -90, size: [0.93, 2.55], count: 1, colour, sure: 'photo', solid: [0.465, 0.48, 0.02, 2.3] })),
+    { id: 'bed-by-wardrobe', kind: 'single-bed', layer: 'first', era: '1996', at: [5.51, 4.335], y: F0, yaw: -90, size: [0.88, 1.9], colour: '#a63a3a', sure: 'photo', solid: [0.44, 0, 1.9, 0.6] },
+    { id: 'bed-by-window', kind: 'single-bed', layer: 'first', era: '1996', at: [6.04, 6.52], y: F0, yaw: -90, size: [0.84, 1.9], colour: '#35609e', sure: 'photo', solid: [0.42, 0, 1.9, 0.6] },
+    { id: 'bunk-beds', kind: 'bunk-bed', layer: 'first', era: '2000', at: [ROOM_L + 0.005, 5.965], y: F0, yaw: 90, size: [1.98, 0.92], colour: '#33488f', sure: 'photo', note: 'Black metal, against the wall with the door. What were the covers like?', solid: [0.99, 0, 0.98, 1.7] },
+    { id: 'bedroom-2-rail', kind: 'curtain-rail', layer: 'first', at: [4.24, FRONT], y: F0 + 2.05, yaw: 180, size: [2.0, 0.1], sure: 'photo' },
+    ...([[3.45, -1], [5.03, 1]] as const).map(([x, draw], i): Thing => ({ id: `bedroom-2-curtain-${i ? 'right' : 'left'}`, kind: 'curtain', layer: 'first', at: [x, FRONT - 0.105], y: F0 + 2.035, yaw: 180, size: [0.36, 1.42], draw, colour: BED2.curtain, sure: 'photo', moves: { name: 'bedroom-2-curtains', use: ['Draw the curtains', 'Open the curtains'], to: { size: [1.0, 1.42] }, night: true, seconds: 2.2 } })),
     { id: 'bedroom-2-radiator', kind: 'radiator', layer: 'first', at: [4.18, FRONT], y: F0, yaw: 180, size: [1.4, 0.46], colour: BED2.lime, sure: 'photo' },
   ],
   finishes: {
@@ -431,6 +456,9 @@ export const house: Home = {
     tiles: { file: 'rooftiles.webp', size: [1.8, 1.5], average: '#7a6965' },
     drive: { file: 'drive.webp', size: [1.5, 1.5], average: '#868179' },
     tarmac: { file: 'tarmac.webp', size: [1.5, 1.5], average: '#545455' },
+    darkwood: { file: 'darkwood.webp', size: [0.5, 0.9], average: '#674b39' },
+    gravel: { file: 'gravel.webp', size: [0.75, 0.75], average: '#847b6c' },
+    patio: { file: 'patio.webp', size: [0.9, 0.9], average: '#9d9587' },
     lawn: { file: 'lawn.webp', size: [1.6, 1.6], average: '#5b6932' },
     hedge: { file: 'hedge.webp', size: [1.1, 1.1], average: '#4a5828' },
     fence: { file: 'fence.webp', size: [0.9, 0.9], average: '#8b7e70' },
@@ -448,6 +476,7 @@ export const house: Home = {
     buffslab: { file: 'buffslab.webp', size: [0.7, 0.7], average: '#b79d73' },
     sprigs: { file: 'sprigs.webp', size: [0.8, 0.8], average: '#292f3b' },
     teal: { file: 'teal.webp', size: [0.52, 0.52], average: '#708f93' },
+    moor: { file: 'moor.webp', size: [1, 1], average: '#8a8574', fit: true },
     lilies: { file: 'lilies.webp', size: [0.52, 0.52], average: '#3c3f4b' },
     bouquets: { file: 'bouquets.webp', size: [0.52, 0.52], average: '#5e5d5e' },
     stained: { file: 'stained.webp', size: [0.42, 0.62], average: '#99602f' },
@@ -464,6 +493,14 @@ export const house: Home = {
     cds: { file: 'cds.webp', size: [1, 1], average: '#584e4a', fit: true },
     videos: { file: 'videos.webp', size: [1, 1], average: '#604f41', fit: true },
     crt: { file: 'crt.webp', size: [1, 1], average: '#2c2e2b', fit: true },
+  },
+  music: {
+    near: ['living', 'bay', 'dining'],
+    discs: [
+      { id: 'music-to-watch-girls-by', name: 'Music to Watch Girls By', by: 'Various artists', uri: 'spotify:album:02F3n1WpxDOwGNX6fLP6to', colour: 'linear-gradient(135deg, #f0a43a, #d9582e)' },
+      { id: 'spice', name: 'Spice', by: 'Spice Girls', uri: 'spotify:album:3x2jF7blR6bFHtk4MccsyJ', colour: 'linear-gradient(135deg, #e9eaee, #9ea2ab)' },
+      { id: 'now-34', name: 'Now 34', by: 'Various artists', uri: 'spotify:playlist:717FesP9De3TtttcxyB0qS', colour: 'linear-gradient(135deg, #4a7fe0, #7a3cc0)' },
+    ],
   },
   pets: [{
     id: 'kelly', name: 'Kelly', coat: { dark: '#17161a', light: '#ece7dd' }, sure: 'guess', note: 'Black and white is right. Her markings, size, ears and coat are a guess: a medium collie sort of dog.',
@@ -496,6 +533,11 @@ export const house: Home = {
       { outline: rect(-60, -60, 70, 80), tone: 'grass', lift: 0, finish: 'lawn' },
       { outline: [[-4.5, 8], [-1.45, 8], [-1.45, 12.6], [-0.9, 13.3], [-5.4, 13.3]], tone: 'paving', lift: 0.012, finish: 'drive' },
       { outline: [[-1.65, -1.2], [-OUT, -1.2], [-OUT, 7.64], [0.8, 7.64], [0.8, 8.35], [-1.45, 8.35], [-1.65, 8.35]], tone: 'paving', lift: 0.016, finish: 'flag' },
+      // 1996: a concrete path. 2000: gravel, and a patio from the back wall to the fence, round the side as far as the garage doors
+      { outline: path([-3.4, 0]), tone: 'paving', lift: 0.012, finish: 'flag', era: '1996' },
+      { outline: [[-2.28, 0], [-1.65, 0], [-1.65, -1.2], [-1.771, -1.2]], tone: 'paving', lift: 0.013, finish: 'flag', era: '1996' },
+      { outline: path([-2.212, -2.8]), tone: 'paving', lift: 0.012, finish: 'gravel', era: '2000' },
+      { outline: [[-1.65, 8], [-OUT, 8], [-OUT, -OUT], [6.28, -OUT], [5.64, -2.8], [-2.09, -2.8], [-3.28, 0], [-4.0, 2.95], [-1.65, 2.95]], tone: 'paving', lift: 0.024, finish: 'patio', era: '2000' },
       // Pavement, a strip of grass, the kerb, the road
       { outline: rect(-60, 13.3, 70, 15.1), tone: 'road', lift: 0.01, finish: 'tarmac' },
       { outline: rect(-5.6, 15.1, -0.7, 16.4), tone: 'road', lift: 0.01, finish: 'tarmac' },

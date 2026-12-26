@@ -1,8 +1,7 @@
 import { floorAt, roomAt, walk } from '../player/walk'
-import { doors } from '../world/hinges'
 import { house } from '../world/model'
 import type { Stance } from './pose'
-import { findWays, free, keepOff, nearestSpot, smooth, spots, spotUnder, wayTo, type Spot } from './ways'
+import { findWays, free, keepOff, nearestSpot, shut, smooth, spots, spotUnder, wayTo, type Spot } from './ways'
 
 /**
  * What she's up to. Mostly nothing: she finds somewhere to lie down and dozes.
@@ -139,7 +138,7 @@ export class Dog {
     if (f >= 0) s.y = near(s.y, spots[f].y, 16, dt)
     s.hy = near(s.hy, Math.abs(behind - s.y) < 0.6 ? behind : s.y, 16, dt)
   }
-  private shutAhead(dx: number, dz: number) { const x = this.s.x + dx * 0.3, z = this.s.z + dz * 0.3; return doors.some((d) => d.at < 0.9 && Math.abs(d.y[0] - this.s.y) < 0.5 && Math.hypot(d.hinge[0] + (d.along[0] * d.width) / 2 - x, d.hinge[1] + (d.along[1] * d.width) / 2 - z) < 0.42) }
+  private shutAhead(dx: number, dz: number) { const x = this.s.x + dx * 0.3, z = this.s.z + dz * 0.3; return shut.some((q) => q.d.at < 0.9 && Math.abs(q.y - this.s.y) < 0.5 && Math.hypot((q.a[0] + q.b[0]) / 2 - x, (q.a[1] + q.b[1]) / 2 - z) < 0.42) }
   /** Turn round on the spot. Her shoulders stay put and her back end comes round, so there's room to do it even on the stairs. */
   private pivot(yaw: number, dt: number) {
     const s = this.s, now = Math.atan2(s.x - s.hx, s.z - s.hz), by = wrap(yaw - now), a = now + Math.sign(by) * Math.min(Math.abs(by), 2.6 * dt)
@@ -171,6 +170,8 @@ export class Dog {
   }
   /** Where she is, for bumping into. Nothing while she's on the move: she gets out of your way. */
   get line() { return this.doing === 'going' || this.s.speed > 0.05 ? null : { a: [this.s.hx, this.s.hz] as [number, number], b: [this.s.x + (this.s.x - this.s.hx) * 0.35, this.s.z + (this.s.z - this.s.hz) * 0.35] as [number, number], y0: this.s.y - 0.1, y1: this.s.y + 0.5 } }
+  /** Outside, and on her way in after you. */
+  get onHerWay() { return this.met && this.s.y < -0.02 }
   /** Doors wait for her. If she's only standing there, she takes the hint. */
   inDoorway(x: number, z: number, y: number) { const m = this.middle, is = Math.abs(this.s.y - y) < 0.6 && Math.hypot(m.x - x, m.z - z) < 0.6; if (is && this.doing !== 'going') this.crowded = 1; return is }
 }

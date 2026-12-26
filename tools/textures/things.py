@@ -61,3 +61,52 @@ def desktop(W=640, H=480):
     im *= (.965 + .035 * (np.arange(H) % 2))[:, None, None]
     save('desktop.webp', np.clip(im, 0, 255).astype(np.uint8), 88)
 desktop()
+
+def gravel(S=768, gap=9.5):
+    """Small pale stones, all sorts, lit from the upper left. 75 cm of it."""
+    n = int(S / gap); g = np.stack(np.meshgrid(np.arange(n), np.arange(n)), -1).reshape(-1, 2).astype(np.float32); p = (g + rng.uniform(.0, 1., g.shape)) * S / n
+    pts = np.concatenate([p + [ox * S, oy * S] for ox in (-1, 0, 1) for oy in (-1, 0, 1)]); keep = ((pts > -40) & (pts < S + 40)).all(1); ids = np.tile(np.arange(len(p)), 9)[keep]; pts = pts[keep]
+    import scipy.spatial as sp
+    y, x = np.mgrid[0:S, 0:S]; q = np.stack([x.ravel(), y.ravel()], 1); (d, i) = sp.cKDTree(pts).query(q, 2)
+    edge = ((d[:, 1] - d[:, 0]) / gap).reshape(S, S).astype(np.float32); who = ids[i[:, 0]].reshape(S, S)
+    dome = np.sqrt(np.clip(edge * 1.5, 0, 1)); gx = cv2.Sobel(dome, cv2.CV_32F, 1, 0, borderType=cv2.BORDER_REFLECT); gy = cv2.Sobel(dome, cv2.CV_32F, 0, 1, borderType=cv2.BORDER_REFLECT)
+    tones = np.stack([rgb(h) for h in ('#b9ad98', '#a59a88', '#cbbfa8', '#8f8778', '#c4a98a', '#d6cdbb', '#9c8c7c', '#7f7a72')]); c = tones[rng.integers(0, len(tones), len(p))] * rng.uniform(.85, 1.1, (len(p), 1))
+    im = c[who] * (.36 + .64 * dome + .2 * np.clip(-(gx + gy), -1, 1))[..., None]
+    save('gravel.webp', np.clip(im[..., ::-1], 0, 255).astype(np.uint8), 78); print('   average', '#%02x%02x%02x' % tuple(int(v) for v in im.reshape(-1, 3).mean(0)))
+gravel()
+
+def patio(S=1024, n=2):
+    """Riven concrete slabs, 45 cm square, laid in a half bond; weathered, with mortar between. 90 cm of it."""
+    w = S // n; im = np.zeros((S, S, 3), np.float32); y, x = np.mgrid[0:w, 0:w].astype(np.float32); tones = ['#a69e8f', '#9d9688', '#aea38f', '#98938a']
+    for r in range(n):
+        for k in range(n):
+            u = wrap_noise(w, w, 90) * .5 + wrap_noise(w, w, 28) * .3 + wrap_noise(w, w, 9) * .2; gx = cv2.Sobel(u.astype(np.float32), cv2.CV_32F, 1, 0, ksize=5) / 40; gy = cv2.Sobel(u.astype(np.float32), cv2.CV_32F, 0, 1, ksize=5) / 40
+            e = np.minimum(np.minimum(x, w - 1 - x), np.minimum(y, w - 1 - y)); slab = np.clip((e - 7) / 3, 0, 1)[..., None]; soft = np.clip((e - 7) / 16, 0, 1)
+            c = rgb(tones[(r * 2 + k) % 4]) * (1 + u * .1 - np.clip(gx + gy, -.5, .5) * .16)[..., None] * (.86 + .14 * soft)[..., None]
+            t = c * slab + rgb('#6f6a60') * (.9 + rng.normal(0, .05, (w, w, 1))) * (1 - slab); im[r * w:(r + 1) * w] += np.roll(np.pad(t, ((0, 0), (0, S - w), (0, 0))), k * w + (r % 2) * w // 2, 1)
+    stain = wrap_noise(S, S, 300); im *= (1 + stain * .06 + rng.normal(0, .018, (S, S)))[..., None]
+    save('patio.webp', np.clip(im[..., ::-1], 0, 255).astype(np.uint8), 80); print('   average', '#%02x%02x%02x' % tuple(int(v) for v in im.reshape(-1, 3).mean(0)))
+patio()
+
+def moor(W=800, H=584):
+    """A painting for the hall: open moor under a big sky, late on. Ours, not after anybody's."""
+    im = np.zeros((H, W, 3), np.float32); y, x = np.mgrid[0:H, 0:W].astype(np.float32); t = (y / H)[..., None]
+    sky = rgb('#8fa9bd') * (1 - np.clip(t * 2.1, 0, 1)) + rgb('#ecdcb6') * np.clip(t * 2.1, 0, 1); im[:] = sky
+    def dab(cx, cy, l, w, a, col, k=.8):
+        c = tuple(float(v) for v in col[::1]); over = im.copy(); cv2.ellipse(over, (int(cx), int(cy)), (max(1, int(l)), max(1, int(w))), a, 0, 360, c, -1, cv2.LINE_AA); x0, x1, y0, y1 = [int(np.clip(v, 0, m)) for v, m in ((cx - l - 3, W), (cx + l + 3, W), (cy - l - 3, H), (cy + l + 3, H))]; im[y0:y1, x0:x1] = im[y0:y1, x0:x1] * (1 - k) + over[y0:y1, x0:x1] * k
+    for _ in range(420): # cloud
+        cy = rng.uniform(0, .42) * H; s = .5 + .5 * np.sin(cy / 31 + 2); dab(rng.uniform(0, W), cy, rng.uniform(18, 60), rng.uniform(3, 9), rng.uniform(-8, 6), rgb(['#f4ead2', '#cfd4d3', '#aebccb', '#e9cfa9'][rng.integers(4)]) * rng.uniform(.95, 1.03), .35 * s + .12)
+    ridge = lambda base, amp, f, p: base * H + amp * (np.sin(np.arange(W) / W * f + p) + .45 * np.sin(np.arange(W) / W * f * 2.7 + p * 2))
+    for base, amp, f, p, tones in [(.44, 11, 5, .4, ['#8d9bab', '#97a0aa', '#8492a4']), (.52, 15, 4, 2.2, ['#76808a', '#7d7f86', '#6d7a76']), (.62, 17, 3.4, 4.1, ['#7c6f79', '#8a7480', '#6c6f5b', '#90806f']), (.77, 15, 2.7, 1.1, ['#7d7f49', '#8f8a50', '#6b6d3e', '#8a5f6d', '#a08f58'])]:
+        r = ridge(base, amp, f, p); hill = y > r[None, :]; im[hill] = rgb(tones[0])
+        for _ in range(900):
+            cx = rng.uniform(0, W - 1); cy = r[int(cx)] + rng.uniform(3, .3 * H); 
+            if cy < H: dab(cx, cy, rng.uniform(7, 24), rng.uniform(1.5, 4.5), rng.uniform(-16, 12), rgb(tones[rng.integers(len(tones))]) * rng.uniform(.86, 1.14), .7)
+    for pts in ([(90, 350), (210, 372), (330, 368), (460, 392), (640, 384), (800, 402)], [(330, 368), (300, 420), (250, 480), (170, 584)]): # dry-stone walls
+        for a, b in zip(pts, pts[1:]):
+            n = int(np.hypot(b[0] - a[0], b[1] - a[1]) / 5)
+            for i in range(n): q = i / n; dab(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, 4 + a[1] * .004, 3 + (a[1] - 340) * .012, 0, rgb(['#4f4b48', '#6d675f', '#5b5650'][rng.integers(3)]), .9)
+    for sx, sy in [(520, 440), (548, 447), (610, 432), (420, 470), (700, 455)]: dab(sx, sy, 6, 3.6, 0, rgb('#ece6d6'), .95); dab(sx + 6, sy - 2, 2.2, 1.8, 0, rgb('#3a3532'), .95)
+    weave = 1 + .025 * np.sin(x * 2.1) * np.sin(y * 2.1) + wrap_noise(H, W, 60)[:H, :W] * .03; im *= weave[..., None]
+    save('moor.webp', np.clip(im[..., ::-1], 0, 255).astype(np.uint8), 84); print('   average', '#%02x%02x%02x' % tuple(int(v) for v in im.reshape(-1, 3).mean(0)))
+moor()

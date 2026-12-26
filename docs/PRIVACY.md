@@ -22,6 +22,8 @@ A founding principle, set by Patrick on 25 December 2026, for this project and f
 - **Descriptions can be personal as well.** Notes like "a child of about seven, in glasses" are data about a person. Write down the lamp, not who was standing next to it.
 - **Pictures can hide in other places:** file details (where and when it was taken), reflections in mirrors and screens, photos on the mantelpiece in the photo.
 
+- **Other companies' accounts.** The hi-fi signs in to Spotify from the visitor's own browser. The sign-in is kept there and nowhere else, asks only for what it needs to play, and "Disconnect" throws it away.
+
 ## Still to work out
 
 - Reading images on the person's own device, so they never leave it

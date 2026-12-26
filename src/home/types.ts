@@ -113,6 +113,8 @@ export interface Opening extends Known {
   shut?: boolean
   /** How the door itself is made. */
   leaf?: Leaf
+  /** It shuts itself behind you once you've come through it and got as far as this room. */
+  shutsFrom?: string
   /** It leads outdoors, so opening it lets daylight in (tools/bake gives each of these a light picture of its own). */
   outside?: boolean
 }
@@ -125,17 +127,18 @@ export interface Thing extends Known {
   id: string
   kind: 'tv-1990s' | 'gas-fire' | 'speaker' | 'tapes' | 'cabinet-front' | 'framed' | 'mirror' | 'spider-plant' | 'pot-plant' | 'dish' | 'radiator' | 'pendant'
     | 'settee' | 'spindle-chair' | 'curtain' | 'curtain-pole' | 'chandelier' | 'corner-shelf' | 'lamp' | 'umbrella-plant' | 'hanging-plant' | 'vase-of-lilies' | 'clock' | 'hi-fi' | 'cd-tower' | 'videos'
-    | 'bookshelf' | 'candlestick' | 'garden-table' | 'garden-chair'
-    | 'tv-1980s' | 'trestle-table' | 'double-bed' | 'wardrobe-fronts' | 'computer-desk' | 'keyboard-shelf' | 'desk-chair'
+    | 'bookshelf' | 'candlestick' | 'picket-fence' | 'picket-gate' | 'bush'
+    | 'tv-1980s' | 'trestle-table' | 'double-bed' | 'wardrobe-fronts' | 'computer-desk' | 'keyboard-shelf' | 'desk-chair' | 'single-bed' | 'bunk-bed' | 'curtain-rail' | 'coat-hooks'
   layer: Block['layer']
   /** Only there in this era. */
   era?: string
   /**
    * It can be moved, between how it is and how it'd be with these changes. `name` is what
-   * moves; things with the same name move together. `use` is what E would do: [move it, put it back].
-   * `at` night: it moves by itself when it gets dark.
+   * moves; things with the same name move together. `use` is what E would do: [move it, put it back]. (Without it, something else moves it.)
+   * `night`: it moves by itself when it gets dark. If it's the `yaw` that changes, it swings, like a gate,
+   * and it's only in the way (`solid`) while it's shut.
    */
-  moves?: { name: string; use: [string, string]; to: Partial<Pick<Thing, 'at' | 'y' | 'size' | 'tuck'>>; night?: boolean; seconds?: number; /** You can also use it by looking this far above it: it may be out of sight under something. */ above?: number }
+  moves?: { name: string; use?: [string, string]; to: Partial<Pick<Thing, 'at' | 'y' | 'yaw' | 'size' | 'tuck'>>; night?: boolean; seconds?: number }
   /** Curtains: which way they draw (−1 or 1 along their own width), and how something behind the hem pushes them: where along, how wide, how far, how high. */
   draw?: 1 | -1
   tuck?: [along: number, half: number, deep: number, high: number]
@@ -154,6 +157,8 @@ export interface Thing extends Known {
 
 /** A plain solid: a footprint and two heights. */
 export interface Block extends Known {
+  /** Only there in this era. */
+  era?: string
   /** Glows when the lamps are on: colour and strength. */
   lit?: [string, number]
   id: string
@@ -223,6 +228,8 @@ export interface Home {
   /** Everything that gives light besides the sky. `light` is red, green, blue at one metre. */
   lamps: { id: string; at: [number, number, number]; size: number; light: [number, number, number]; facing?: [number, number, number]; /** On by day too. */ always?: boolean; era?: string }[]
   pets: Pet[]
+  /** What there is to listen to, and the rooms you'd hear it properly in. `uri` is Spotify's name for an album or playlist. */
+  music: { near: string[]; discs: { id: string; name: string; by: string; uri: string; colour: string }[] }
   /** Oldest first. */
   eras: Era[]
   heights: Height[]
@@ -235,7 +242,7 @@ export interface Home {
   roof: { planes: { points: [number, number, number][]; edge: number[]; own: boolean }[]; gables: [number, number, number][][]; thickness: number; finish?: string; gableFinish?: string; edgeColour?: string }
   /** Lengths of pipe, gutter and ridge: from, to, how thick, what colour. */
   pipes: { from: [number, number, number]; to: [number, number, number]; size: [number, number]; colour: string; layer: Block['layer'] }[]
-  ground: { y: number; patches: { outline: P2[]; tone: Tone; lift: number; finish?: string }[] }
+  ground: { y: number; patches: { outline: P2[]; tone: Tone; lift: number; finish?: string; era?: string }[] }
   start: { at: P2; yaw: number }
   /** Where each reference photo was taken from, so you can stand there. */
   views: { id: string; name: string; at: [number, number, number]; yaw: number; pitch: number; fov: number }[]

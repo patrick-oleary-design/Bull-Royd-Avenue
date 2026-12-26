@@ -1,6 +1,6 @@
 import type { P2 } from '../home/types'
 import type { DoorLeaf } from '../home/build'
-import { model } from './model'
+import { house, model } from './model'
 
 /**
  * The doors, as they are right now. Plain values, moved every frame by
@@ -31,6 +31,24 @@ export function moveDoors(dt: number) {
     d.now = d.at * d.at * (3 - 2 * d.at)
   }
 }
+
+/** Anybody still on their way in, who'd be shut out. */
+export const comingIn: (() => boolean)[] = []
+const behind = house.openings.filter((o) => o.shutsFrom).map((o) => ({ door: doors.find((d) => d.id === o.id)!, room: o.shutsFrom!, wait: 0, due: false }))
+let before: string | null = null
+/** Shut the front door after you: when you step into the hall from the porch, once everybody's in. */
+export function shutBehind(room: string | null, dt: number) {
+  for (const b of behind) {
+    if (room === b.room && before && before !== b.room && b.door.wants && house.openings.some((o) => o.id === b.door.id) && nextTo(b.door, before)) { b.due = true; b.wait = 0 }
+    if (!b.due) continue
+    b.wait += dt
+    if (!b.door.wants) b.due = false
+    else if (b.wait > 0.25 && (b.wait > 14 || !comingIn.some((is) => is()))) { b.door.wants = 0; b.due = false }
+  }
+  if (room) before = room
+}
+/** Does this door open into that room? */
+const nextTo = (d: Door, id: string) => { const r = house.rooms.find((q) => q.id === id); if (!r) return false; const x = d.hinge[0] + (d.along[0] * d.width) / 2, z = d.hinge[1] + (d.along[1] * d.width) / 2; return r.outline.some((a, i) => { const b = r.outline[(i + 1) % r.outline.length], dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz, t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (z - a[1]) * dz) / q)); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 0.3 }) }
 
 /** Where the leaf is: from its hinge to its edge. */
 export function leafLine(d: Door): [P2, P2] {

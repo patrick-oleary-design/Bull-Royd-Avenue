@@ -11,6 +11,8 @@ export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 export const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 export const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+/** The same colour, a bit darker. */
+export const dim = (c: string, k: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('')}`
 /** A surface that knows which way it faces from the order of its corners (anticlockwise, seen from in front). */
 export const face = (points: V3[], look: Look): Facet => { let n: V3 = [0, 0, 0]; points.forEach((a, i) => { n = add(n, cross(a, points[(i + 1) % points.length])) }); return { points, facing: unit(n), ...look } }
 export const both = (points: V3[], look: Look, inner: Look = look): Facet[] => [face(points, look), face([...points].reverse(), inner)]
@@ -101,7 +103,7 @@ export function spindleChair(): Facet[] {
 }
 
 /**
- * Plain navy curtain in deep pleats, hung from rings. It hangs down from where it's put, which is the middle
+ * A plain curtain in deep pleats (navy, unless it has a `colour`), hung from rings. It hangs down from where it's put, which is the middle
  * of it when it's open. `draw` is the way it goes when it's drawn; make it wider and it reaches that way, and the
  * pleats open out. `tuck` pushes the lower part back, where there's a chair in the way.
  */
@@ -114,7 +116,7 @@ export function curtain(t: Thing): Facet[] {
     return [x, y, pleat - td * Math.min(1, low * 1.35) * Math.exp(-(d ** 4))]
   }
   for (let i = 0; i < n; i++) for (let k = 0; k + 1 < rows.length; k++) {
-    const p = [at(i, rows[k + 1]), at(i + 1, rows[k + 1]), at(i + 1, rows[k]), at(i, rows[k])], q = dir > 0 ? p : [p[1], p[0], p[3], p[2]], c = i % 2 ? '#20233a' : '#272b42'
+    const p = [at(i, rows[k + 1]), at(i + 1, rows[k + 1]), at(i + 1, rows[k]), at(i, rows[k])], q = dir > 0 ? p : [p[1], p[0], p[3], p[2]], c = t.colour ? (i % 2 ? dim(t.colour, 0.84) : t.colour) : i % 2 ? '#20233a' : '#272b42'
     out.push(...both(q, { colour: c }).map((f) => ({ ...f, split: true })))
   }
   for (let i = 1; i < n; i += 4) { const x = from + dir * (i / n) * w; for (const f of box([x - 0.003, -0.012, x + 0.003, 0.044], -0.021, 0.021, '#8f7034')) out.push({ ...f, split: true }) }
@@ -184,14 +186,12 @@ export function vaseOfLilies(): Facet[] {
   for (let i = 0; i < 5; i++) out.push(...turned([0, 0.35, 0], [Math.cos(i * 1.9) * 0.17, 0.85 + 0.06 * (i % 3), Math.sin(i * 1.9) * 0.12], [[0, 0.002], [1, 0.0015]], { colour: '#a58d5a' }, 3).filter((f) => f.points.length === 4))
   return [...out, ...leaves(36, 0.17, 0.09, 0.02, ['#2c3c25', '#3b4d30', '#23301d'], 41, 0.38)]
 }
-/** A round wall clock with Roman numerals. It says ten past four, as it did. */
+/** A round wall clock with Roman numerals. Its hands move, so they're made in world/Clock.tsx. */
 export function clock(): Facet[] {
   const n = 28, at = (i: number, r: number, z: number): V3 => [Math.sin((i / n) * 2 * Math.PI) * r, Math.cos((i / n) * 2 * Math.PI) * r, z], out: Facet[] = []
   for (let i = 0; i < n; i++) { const o = at(i + 0.5, 1, 0); out.push({ points: [at(i, 0.165, 0), at(i + 1, 0.165, 0), at(i + 1, 0.16, 0.03), at(i, 0.16, 0.03)], facing: o, colour: '#3a2115' }, { points: [at(i, 0.16, 0.03), at(i + 1, 0.16, 0.03), at(i + 1, 0.112, 0.018), at(i, 0.112, 0.018)], facing: [0, 0, 1], colour: '#4a2a1a' }) }
   out.push({ points: Array.from({ length: n }, (_, i) => at(i, 0.113, 0.016)), facing: [0, 0, 1], colour: '#e6ddc4' })
-  const hand = (turn: number, l: number, w: number, z: number) => { const d = [Math.sin(turn), Math.cos(turn)], e = [d[1] * w, -d[0] * w]; out.push({ points: [[-d[0] * 0.02 + e[0], -d[1] * 0.02 + e[1], z], [d[0] * l + e[0] * 0.4, d[1] * l + e[1] * 0.4, z], [d[0] * l - e[0] * 0.4, d[1] * l - e[1] * 0.4, z], [-d[0] * 0.02 - e[0], -d[1] * 0.02 - e[1], z]], facing: [0, 0, 1], colour: '#1c1a18' }) }
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * Math.PI; for (const k of i % 3 ? [-0.5, 0.5] : [-1, 0, 1]) { const b = a + k * 0.06, p = (r: number, s: number): V3 => [Math.sin(b) * r + Math.cos(b) * s, Math.cos(b) * r - Math.sin(b) * s, 0.0175]; out.push({ points: [p(0.078, -0.0022), p(0.078, 0.0022), p(0.1, 0.0022), p(0.1, -0.0022)], facing: [0, 0, 1], colour: '#2a2622' }) } }
-  hand((4 / 12 + 10 / 720) * 2 * Math.PI, 0.05, 0.005, 0.02); hand((10 / 60) * 2 * Math.PI, 0.082, 0.0035, 0.022)
   return out
 }
 
@@ -241,24 +241,4 @@ export function candlestick(): Facet[] {
   const D: Look = { colour: '#24262a' }, out = turned([0, 0, 0], [0, 0.03, 0], [[0, 0.045], [0.4, 0.042], [1, 0.012]], D, 10), at = (i: number): V3 => { const q = i / 14, r = 0.02 * Math.sin(q * Math.PI); return [Math.cos(q * 7.5) * r, 0.03 + q * 0.2, Math.sin(q * 7.5) * r] }
   for (let i = 0; i < 14; i++) out.push(...turned(at(i), at(i + 1), [[0, 0.007], [1, 0.007]], D, 5).filter((f) => f.points.length === 4))
   return [...out, ...turned([0, 0.23, 0], [0, 0.255, 0], [[0, 0.008], [0.6, 0.026], [1, 0.024]], D, 10)]
-}
-
-const PLASTIC: Look = { colour: '#e9eae6' }
-export const gardenTable = (): Facet[] => [...turned([0, 0.69, 0], [0, 0.72, 0], [[0, 0.44], [0.3, 0.455], [1, 0.45]], PLASTIC, 20), ...[0, 1, 2, 3].flatMap((i) => { const a = i * 1.571 + 0.78; return turned([Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36], [Math.cos(a) * 0.3, 0.7, Math.sin(a) * 0.3], [[0, 0.026], [1, 0.036]], PLASTIC, 6) }), ...turned([0, 0, 0], [0, 0.09, 0], [[0, 0.2], [0.5, 0.19], [1, 0.05]], PLASTIC, 14), ...turned([0, 0.09, 0], [0, 1.95, 0], [[0, 0.018], [1, 0.018]], PLASTIC, 7), ...parasol()]
-function parasol(): Facet[] {
-  const n = 8, at = (i: number, r: number, y: number): V3 => [Math.cos((i / n) * 2 * Math.PI) * r, y, Math.sin((i / n) * 2 * Math.PI) * r], out: Facet[] = []
-  for (let i = 0; i < n; i++) { const c = i % 2 ? '#e8e2d0' : '#3f6b4a'; out.push(...both([at(i, 1.02, 1.72), at(i + 1, 1.02, 1.72), [0, 2.08, 0]], { colour: c }), ...both([at(i, 1.02, 1.72), at(i + 1, 1.02, 1.72), at(i + 1, 1.03, 1.6), at(i, 1.03, 1.6)], { colour: c })) }
-  return out
-}
-/** The white plastic one everybody had. */
-export function gardenChair(): Facet[] {
-  const out: Facet[] = [], W = PLASTIC, seat: V3[] = [[-0.23, 0.42, 0.23], [0.23, 0.42, 0.23], [0.2, 0.4, -0.19], [-0.2, 0.4, -0.19]]; out.push(...both(seat, W))
-  for (const x of [-1, 1]) {
-    out.push(...turned([x * 0.27, 0, 0.27], [x * 0.25, 0.64, 0.2], [[0, 0.02], [1, 0.026]], W, 5), ...turned([x * 0.24, 0, -0.3], [x * 0.2, 0.42, -0.18], [[0, 0.02], [1, 0.026]], W, 5))
-    const arm: V3[] = [[x * 0.25, 0.64, 0.22], [x * 0.285, 0.655, 0.05], [x * 0.26, 0.68, -0.14], [x * 0.21, 0.76, -0.24]]; for (let i = 0; i < 3; i++) out.push(...turned(arm[i], arm[i + 1], [[0, 0.024], [1, 0.024]], W, 5))
-  }
-  const back = (x: number, y: number): V3 => [x, y, -0.19 - (y - 0.4) * 0.24 - 0.05 * (1 - (x / 0.23) ** 2)]
-  for (let i = 0; i < 7; i++) { const x = -0.18 + i * 0.06; out.push(...both([back(x - 0.018, 0.42), back(x + 0.018, 0.42), back(x + 0.02, 0.8), back(x - 0.02, 0.8)], W)) }
-  const N = 8; for (let i = 0; i < N; i++) { const a = (k: number) => -0.23 + (k / N) * 0.46, y = (k: number) => 0.84 + 0.06 * Math.sin((k / N) * Math.PI); out.push(...both([back(a(i), 0.79), back(a(i + 1), 0.79), back(a(i + 1), y(i + 1)), back(a(i), y(i))], W)) }
-  return out
 }

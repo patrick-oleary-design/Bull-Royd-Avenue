@@ -48,3 +48,5 @@ export const timeCalled = (id: string) => TIMES.find((t) => t.id === id)!
 
 /** The lamps that are on, as the baker wants them: where, how big, how bright, and which way they face (0,0,0: every way). */
 export const lampsAt = (home: Home, t: Time, era: string) => home.lamps.filter((l) => (t.lamps || l.always) && (!l.era || l.era === era)).map((l) => [...l.at, l.size, ...l.light, ...(l.facing ?? [0, 0, 0])])
+/** What a clock on the wall would say, in minutes after midnight. (The hours above are GMT; from the end of March the clocks have gone forward.) */
+export const clockTime = (t: Time) => Math.round((t.hours + (t.day > 87 && t.day < 302 ? 1 : 0)) * 60)
